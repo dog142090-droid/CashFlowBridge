@@ -1,0 +1,8 @@
+number,buyer,buyerType,buyerOnTReDS,invoiceDate,dueDate,gross,gst,paidAmount,paidDate,status
+PX-1041,Brightline Edtech Pvt Ltd,corporate,false,2026-08-05,2026-09-04,118000,18000,118000,2026-09-30,accepted
+PX-1046,Northwind Retail India Pvt Ltd,corporate,false,2026-08-28,2026-10-27,295000,45000,295000,2026-10-27,accepted
+PX-1052,Zenith Hospitals Ltd,corporate,true,2026-09-18,2026-10-18,177000,27000,177000,2026-10-24,accepted
+PX-1058,Brightline Edtech Pvt Ltd,corporate,false,2026-10-01,2026-10-31,118000,18000,118000,2026-11-28,accepted
+PX-1063,Northwind Retail India Pvt Ltd,corporate,false,2026-11-21,2027-01-20,354000,54000,,,accepted
+PX-1064,Zenith Hospitals Ltd,corporate,true,2026-12-01,2027-01-05,236000,36000,,,accepted
+PX-1059,Brightline Edtech Pvt Ltd,corporate,false,2026-10-20,2026-11-19,94400,14400,,,disputed

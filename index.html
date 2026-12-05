@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en-IN" data-backend="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFlow Bridge prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, exact, trustworthy — a tool a small-business owner and a lender would both believe.
+IDEA: a pharmacy label / medicine box: flat colour blocks, ruled facts, clear dosage-style disclosures.
+PICTURE: the cash-gap forecast band and the offer "label" cards carry the page.
+COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0 for warnings, black; night #04140d. Schibsted Grotesk.
+LAYOUT: emerald header block, pink disclosure strip, step tabs, one working column with ruled cards.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e7f2ec);--mut:light-dark(#4b5a53,#9fb5aa);
+--card:light-dark(#ffffff,#0a2219);--line:light-dark(#d9e3de,#1f3a2f);--soft:light-dark(#f2f8f5,#0d2a1f);
+--em:light-dark(#00a86b,#19c784);--emd:light-dark(#007a4e,#5fe0a8);--emink:light-dark(#ffffff,#04140d);
+--pink:light-dark(#ffd6e0,#3b1a25);--pinkink:light-dark(#5a1024,#ffc9d6);--warn:light-dark(#9a5b00,#ffc46b);--bad:light-dark(#b0123b,#ff7d9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(28px,4.2vw,44px)}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:18px}
+p{margin:.3em 0 .8em;max-width:70ch}
+a{color:var(--emd)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{background:var(--em);color:var(--emink);padding:14px max(4vw,16px)}
+.top .row{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em;text-decoration:none;color:inherit}
+.brand svg{width:34px;height:34px;flex:none}
+.firm{display:flex;align-items:center;gap:8px;font-size:14px}
+.firm select{background:transparent;border:2px solid currentColor;border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px;max-width:62vw}
+.firm select option{color:#0b0f0d;background:#fff}
+.strip{background:var(--pink);color:var(--pinkink);font-size:14px;padding:8px max(4vw,16px)}
+.strip div{max-width:1240px;margin:auto}
+.tabs{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.tabs nav{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px);scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px;min-height:48px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;font-size:15px}
+.tabs a b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font-size:12px}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--em)}
+.tabs a.done b{background:var(--em);border-color:var(--em);color:var(--emink)}
+main:focus{outline:none}
+main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 80px}
+
+/* building blocks */
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
+.card.em{background:var(--em);color:var(--emink);border-color:var(--em)}
+.card.pink{background:var(--pink);color:var(--pinkink);border-color:transparent}
+.card.soft{background:var(--soft);border-color:transparent}
+.stack-gap>*+*{margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.em{background:var(--em);border-color:var(--em);color:var(--emink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.chip.em{background:var(--em);color:var(--emink);border-color:var(--em)}
+.chip.pink{background:var(--pink);color:var(--pinkink);border-color:transparent}
+.chip.good{color:var(--emd)}.chip.watch{color:var(--warn)}.chip.risk{color:var(--bad)}.chip.muted{color:var(--mut)}
+
+/* forms */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.form .full{grid-column:1/-1}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-weight:600;font-size:14px}
+label.f small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.f input,.f select,.f textarea,.inp{display:block;width:100%;margin-top:5px;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px}
+.f input:focus,.f select:focus,.inp:focus{border-color:var(--em);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--em) 25%,transparent)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.ck input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--em);flex:none}
+.ck.req{border-color:var(--em)}
+.meter{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--em)}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;max-width:min(92vw,560px);z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="brand" href="#start" aria-label="CashFlow Bridge home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="currentColor" opacity=".18"/><path d="M6 27c5 0 6-12 14-12s9 12 14 12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M6 31h28" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="15" r="3" fill="currentColor"/></svg>
+    CashFlow Bridge
+  </a>
+  <label class="firm"><span>Demo firm</span><select id="firmSel" aria-label="Choose demo firm"></select></label>
+</div></header>
+<div class="strip" role="note"><div><b>Prototype with synthetic data.</b> CashFlow Bridge is not a lender. A match is not an approval — only the provider decides, after its own checks.</div></div>
+<div class="tabs"><nav id="tabs" aria-label="Steps"></nav></div>
+<main id="main" tabindex="-1"><p class="mut">Loading prototype…</p></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+/*
+ * CashFlow Bridge — rules engine (prototype)
+ * ------------------------------------------------------------
+ * Pure functions, no DOM. Runs in the browser (window.CFBEngine)
+ * and in Node (require('./engine')), so the same logic is used by
+ * the web app, the minimal backend and the automated tests.
+ *
+ * Scope boundary (see report §1.2, §4): this engine ORGANISES and
+ * EXPLAINS user-entered records and FILTERS a fictional offer
+ * catalogue with published, versioned rules. It is not a credit
+ * model and never produces an approval, a risk grade or a score of
+ * creditworthiness.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CFBEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const RULE_VERSION = 'rules-1.0.0';
+  const RULE_DATE = '2026-12-04';
+  // Illustrative governance weights (report §2.2, Table "Matching dimension").
+  // NOT calibrated on lender outcomes — disclosed to users as a design hypothesis.
+  const WEIGHTS = { amountTenor: 0.25, repayment: 0.25, cost: 0.20, eligibility: 0.20, time: 0.10 };
+  const GST_SLABS = [0, 5, 12, 18, 28];
+  const GST_ON_FEES = 0.18;
+  const BANK_RANK = { none: 0, partial: 1, full: 2 };
+  const HORIZON_WEEKS = 12;
+  const DSO_PERIOD = 180;
+  const CASH_WINDOW = 90;
+
+  // Status vocabulary. Deliberately contains no "approved", "pre-approved" or "sanctioned".
+  const STATUS = {
+    referred_simulated: 'Referral sent to provider (simulated)',
+    awaiting_provider: 'Awaiting provider acknowledgement',
+    consent_withdrawn: 'Consent withdrawn — provider asked to delete shared data',
+  };
+
+  /* ---------------- date + number helpers ---------------- */
+  function dn(s) {
+    if (!s || typeof s !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+    if (!m) return null;
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(t);
+    if (d.getUTCMonth() !== +m[2] - 1) return null; // rejects 2026-02-31
+    return Math.round(t / 864e5);
+  }
+  function ds(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function addMonths(dayNum, k) {
+    const d = new Date(dayNum * 864e5);
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + k, day = d.getUTCDate();
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return Math.round(Date.UTC(y, m, Math.min(day, last)) / 864e5);
+  }
+  const num = (x) => (x === '' || x === null || x === undefined || isNaN(+x) ? null : +x);
+  const round = (x, p = 0) => { const f = 10 ** p; return Math.round(x * f) / f; };
+  const sum = (arr, f) => arr.reduce((a, x) => a + (f ? f(x) : x), 0);
+
+  /* ---------------- invoice helpers ---------------- */
+  function paidBy(inv, day) {
+    const pd = dn(inv.paidDate);
+    const amt = num(inv.paidAmount) || 0;
+    return pd !== null && pd <= day ? amt : 0;
+  }
+  function outstandingAt(inv, day) {
+    const id = dn(inv.invoiceDate);
+    if (id === null || id > day) return 0;
+    return Math.max(0, (num(inv.gross) || 0) - paidBy(inv, day));
+  }
+  function usable(inv) { return dn(inv.invoiceDate) !== null && (num(inv.gross) || 0) > 0; }
+  function paidInFull(inv) { return (num(inv.paidAmount) || 0) >= (num(inv.gross) || 0) - 1 && dn(inv.paidDate) !== null; }
+
+  /* ---------------- 1. data-quality flags ---------------- */
+  function dataQuality(st) {
+    const asOf = dn(st.asOf);
+    const flags = [];
+    const seen = {};
+    (st.invoices || []).forEach((inv) => {
+      const k = String(inv.number || '').trim().toLowerCase();
+      if (k) seen[k] = (seen[k] || 0) + 1;
+    });
+    (st.invoices || []).forEach((inv) => {
+      const ref = inv.number || '(no number)';
+      const add = (severity, field, message, fix) => flags.push({ invoiceId: inv.id, ref, severity, field, message, fix });
+      const id = dn(inv.invoiceDate), dd = dn(inv.dueDate), pd = dn(inv.paidDate);
+      const gross = num(inv.gross), gst = num(inv.gst), paid = num(inv.paidAmount) || 0;
+      const k = String(inv.number || '').trim().toLowerCase();
+      if (!k) add('error', 'number', 'Missing invoice number', 'Add the number printed on the invoice.');
+      else if (seen[k] > 1) add('warning', 'number', 'Duplicate invoice number', 'Check whether this invoice was entered twice; duplicates inflate receivables.');
+      if (!String(inv.buyer || '').trim()) add('error', 'buyer', 'Buyer name missing', 'Add the buyer so collection history can be tracked.');
+      if (id === null) add('error', 'invoiceDate', 'Missing or invalid invoice date', 'Use the format YYYY-MM-DD.');
+      if (dd === null) add('error', 'dueDate', 'Missing due date — excluded from overdue and forecast', 'Add the payment due date agreed with the buyer.');
+      if (id !== null && dd !== null && dd < id) add('error', 'dueDate', 'Due date is before invoice date', 'Correct either date.');
+      if (id !== null && asOf !== null && id > asOf) add('warning', 'invoiceDate', 'Invoice dated in the future', 'Future-dated invoices are not counted as receivables yet.');
+      if (!(gross > 0)) add('error', 'gross', 'Invoice value missing or zero', 'Enter the gross invoice value including GST.');
+      if (gross > 0 && gst !== null && gst > 0) {
+        const taxable = gross - gst;
+        const rate = taxable > 0 ? (gst / taxable) * 100 : 0;
+        if (!GST_SLABS.some((s) => Math.abs(s - rate) <= 0.25))
+          add('warning', 'gst', 'GST amount implies ' + round(rate, 1) + '% — not a standard slab', 'Re-check the tax amount against the invoice.');
+      }
+      if (gross > 0 && paid > gross + 1) add('error', 'paidAmount', 'Paid amount exceeds invoice value', 'Check for a typo or a payment against several invoices.');
+      if (paid > 0 && pd === null) add('warning', 'paidDate', 'Payment amount without a payment date', 'Add the date the money reached your bank.');
+      if (pd !== null && id !== null && pd < id) add('warning', 'paidDate', 'Payment dated before the invoice', 'Could be an advance — or a date error.');
+      if (pd !== null && asOf !== null && pd > asOf) add('warning', 'paidDate', 'Payment date is in the future', 'Only record payments already received.');
+      if (inv.status === 'disputed') add('info', 'status', 'Disputed — excluded from financing routes and cash forecast', 'Disputed receivables should not be offered for discounting.');
+      if (asOf !== null && dd !== null && inv.status !== 'disputed' && outstandingAt(inv, asOf) > 0 && asOf - dd > 90)
+        add('info', 'dueDate', 'Overdue by more than 90 days', 'For delayed payment disputes, MSME Samadhaan is the legal route; financing is not a remedy for buyer default.');
+    });
+    return flags;
+  }
+
+  /* ---------------- 2. working-capital indicators ---------------- */
+  function indicators(st) {
+    const asOf = dn(st.asOf);
+    const p = st.profile || {};
+    const inv = (st.invoices || []).filter(usable);
+    const start = asOf - DSO_PERIOD;
+    const out = {};
+    const insufficient = (why) => ({ value: null, note: 'Insufficient data: ' + why });
+
+    // DSO
+    const sales = sum(inv.filter((i) => dn(i.invoiceDate) > start && dn(i.invoiceDate) <= asOf), (i) => +i.gross);
+    const arEnd = sum(inv, (i) => outstandingAt(i, asOf));
+    const arStart = sum(inv, (i) => outstandingAt(i, start));
+    out.dso = sales > 0
+      ? { value: round(((arStart + arEnd) / 2 / sales) * DSO_PERIOD, 1), unit: 'days', detail: { sales, arStart, arEnd, period: DSO_PERIOD } }
+      : insufficient('no invoices raised in the last ' + DSO_PERIOD + ' days');
+
+    // On-time collection
+    const due = inv.filter((i) => dn(i.dueDate) !== null && dn(i.dueDate) <= asOf && i.status !== 'disputed');
+    const onTime = due.filter((i) => paidInFull(i) && dn(i.paidDate) <= dn(i.dueDate));
+    out.onTime = due.length
+      ? { value: round((onTime.length / due.length) * 100, 1), unit: '%', byValue: round((sum(onTime, (i) => +i.gross) / sum(due, (i) => +i.gross)) * 100, 1), detail: { due: due.length, onTime: onTime.length } }
+      : insufficient('no invoices have fallen due yet');
+
+    // Outstanding, overdue, disputed
+    const open = inv.filter((i) => outstandingAt(i, asOf) > 0);
+    const totalOut = sum(open, (i) => outstandingAt(i, asOf));
+    const overdue = sum(open.filter((i) => i.status !== 'disputed' && dn(i.dueDate) !== null && dn(i.dueDate) < asOf), (i) => outstandingAt(i, asOf));
+    const disputed = sum(open.filter((i) => i.status === 'disputed'), (i) => outstandingAt(i, asOf));
+    out.outstanding = { value: totalOut, unit: '₹', detail: { count: open.length, disputed } };
+    out.overdueShare = totalOut > 0
+      ? { value: round((overdue / totalOut) * 100, 1), unit: '%', detail: { overdue, totalOut, disputed } }
+      : insufficient('no outstanding receivables');
+
+    // Buyer concentration
+    const byBuyer = {};
+    open.forEach((i) => { const b = (i.buyer || '(unknown)').trim(); byBuyer[b] = (byBuyer[b] || 0) + outstandingAt(i, asOf); });
+    const top = Object.entries(byBuyer).sort((a, b) => b[1] - a[1])[0];
+    out.concentration = top && totalOut > 0
+      ? { value: round((top[1] / totalOut) * 100, 1), unit: '%', detail: { buyer: top[0], amount: top[1], totalOut } }
+      : insufficient('no outstanding receivables');
+
+    // Net operating cash movement (last 90 days)
+    const w0 = asOf - CASH_WINDOW;
+    const collected = sum(inv, (i) => { const pd = dn(i.paidDate); return pd !== null && pd > w0 && pd <= asOf ? num(i.paidAmount) || 0 : 0; });
+    const flowsPast = expandFlows(st.flows || [], w0 + 1, asOf);
+    const otherIn = sum(flowsPast.filter((f) => f.direction === 'in'), (f) => f.amount);
+    const paidOut = sum(flowsPast.filter((f) => f.direction === 'out'), (f) => f.amount);
+    out.netCash = flowsPast.some((f) => f.direction === 'out')
+      ? { value: collected + otherIn - paidOut, unit: '₹', detail: { collected, otherIn, paidOut, window: CASH_WINDOW } }
+      : insufficient('no paid outflows recorded for the last ' + CASH_WINDOW + ' days');
+
+    // Cash conversion cycle
+    const invD = num(p.inventoryDays), payD = num(p.payableDays);
+    out.ccc = out.dso.value !== null && invD !== null && payD !== null
+      ? { value: round(invD + out.dso.value - payD, 1), unit: 'days', detail: { inventoryDays: invD, receivableDays: out.dso.value, payableDays: payD } }
+      : insufficient('needs DSO plus inventory and payable days from the profile');
+
+    out.coverage = {
+      invoices: inv.length,
+      excluded: (st.invoices || []).length - inv.length,
+      paid: inv.filter((i) => dn(i.paidDate) !== null).length,
+      bank: p.bankCoverage || 'unknown',
+    };
+    return out;
+  }
+
+  /* ---------------- 3. cautions (non-credit) ---------------- */
+  function cautions(st, ind) {
+    const c = [];
+    const p = st.profile || {};
+    if (ind.concentration.value !== null && ind.concentration.value >= 50)
+      c.push({ key: 'concentration', text: ind.concentration.value + '% of receivables are due from ' + ind.concentration.detail.buyer + '. Dependence on one buyer is worth noting — it is not, by itself, a negative signal.' });
+    if (p.bankCoverage === 'partial') c.push({ key: 'bank_partial', text: 'Bank data is partial. Indicators are calculated only from the records you entered and may miss collections or payments.' });
+    if (p.bankCoverage === 'none' || !p.bankCoverage) c.push({ key: 'bank_none', text: 'No bank data provided. Some providers need bank statements; an assisted route is available.' });
+    if (ind.coverage.invoices < 3) c.push({ key: 'few_records', text: 'Fewer than three usable invoices. Indicators are shown as "insufficient data" rather than estimated.' });
+    if (ind.overdueShare.value !== null && ind.overdueShare.value > 0) c.push({ key: 'overdue', text: ind.overdueShare.value + '% of outstanding value is past due.' });
+    return c;
+  }
+
+  /* ---------------- 4. buyer payment behaviour (extension 2) ---------------- */
+  function buyerBehaviour(st) {
+    const asOf = dn(st.asOf);
+    const inv = (st.invoices || []).filter(usable);
+    const g = {};
+    inv.forEach((i) => {
+      const b = (i.buyer || '(unknown)').trim();
+      (g[b] = g[b] || { buyer: b, buyerType: i.buyerType || '', onTReDS: !!i.buyerOnTReDS, list: [] }).list.push(i);
+    });
+    return Object.values(g).map((x) => {
+      const paid = x.list.filter((i) => paidInFull(i) && dn(i.dueDate) !== null);
+      const delays = paid.map((i) => dn(i.paidDate) - dn(i.dueDate));
+      const outstanding = sum(x.list, (i) => outstandingAt(i, asOf));
+      const overdue = sum(x.list.filter((i) => i.status !== 'disputed' && dn(i.dueDate) !== null && dn(i.dueDate) < asOf), (i) => outstandingAt(i, asOf));
+      const avg = delays.length ? sum(delays) / delays.length : null;
+      const onTimeRate = delays.length ? delays.filter((d) => d <= 0).length / delays.length : null;
+      let band, tone;
+      if (delays.length < 2) { band = 'Too little history'; tone = 'muted'; }
+      else if (onTimeRate >= 0.8 && avg <= 7) { band = 'Pays on time'; tone = 'good'; }
+      else if (avg <= 30) { band = 'Usually late, within 30 days'; tone = 'watch'; }
+      else { band = 'Often more than 30 days late'; tone = 'risk'; }
+      return {
+        buyer: x.buyer, buyerType: x.buyerType, onTReDS: x.onTReDS,
+        invoices: x.list.length, paidCount: delays.length,
+        avgDelay: avg === null ? null : round(avg, 1),
+        maxDelay: delays.length ? Math.max(...delays) : null,
+        onTimeRate: onTimeRate === null ? null : round(onTimeRate * 100),
+        outstanding, overdue, band, tone,
+      };
+    }).sort((a, b) => b.outstanding - a.outstanding);
+  }
+
+  /* ---------------- 5. flows + cash-gap forecast (extension 1) ---------------- */
+  function expandFlows(flows, from, to) {
+    const outp = [];
+    flows.forEach((f) => {
+      const d0 = dn(f.date), amt = num(f.amount);
+      if (d0 === null || !(amt > 0)) return;
+      const rec = f.recurring || 'once';
+      for (let k = 0, d = d0; d <= to && k < 400; k++) {
+        if (d >= from) outp.push({ label: f.label, direction: f.direction, amount: amt, day: d });
+        if (rec === 'once') break;
+        d = rec === 'weekly' ? d0 + 7 * (k + 1) : addMonths(d0, k + 1);
+      }
+    });
+    return outp;
+  }
+
+  function forecast(st) {
+    const asOf = dn(st.asOf);
+    const opening = num((st.profile || {}).openingCash) || 0;
+    const behaviour = buyerBehaviour(st);
+    const bmap = {}; behaviour.forEach((b) => (bmap[b.buyer] = b));
+    const allDelays = behaviour.filter((b) => b.avgDelay !== null);
+    const portfolioAvg = allDelays.length ? sum(allDelays, (b) => b.avgDelay * b.paidCount) / sum(allDelays, (b) => b.paidCount) : 0;
+    const end = asOf + HORIZON_WEEKS * 7;
+    const receipts = [];
+    const notCounted = [];
+    (st.invoices || []).filter(usable).forEach((i) => {
+      const o = outstandingAt(i, asOf);
+      if (o <= 0) return;
+      const due = dn(i.dueDate);
+      if (i.status === 'disputed' || due === null) { notCounted.push({ ref: i.number, amount: o, why: i.status === 'disputed' ? 'disputed' : 'no due date' }); return; }
+      const b = bmap[(i.buyer || '(unknown)').trim()];
+      const avg = b && b.avgDelay !== null ? b.avgDelay : portfolioAvg;
+      const worst = b && b.maxDelay !== null ? Math.max(b.maxDelay, avg + 15) : avg + 15;
+      const clamp = (d) => Math.max(d, asOf + 1);
+      receipts.push({
+        ref: i.number, buyer: i.buyer, amount: o,
+        optimistic: clamp(due),
+        expected: clamp(due + Math.max(0, Math.round(avg))),
+        pessimistic: clamp(due + Math.max(0, Math.round(worst))),
+        basis: b && b.avgDelay !== null ? 'buyer history (' + b.paidCount + ' paid invoices)' : 'portfolio average delay',
+      });
+    });
+    const flows = expandFlows(st.flows || [], asOf + 1, end);
+    const weeks = [];
+    let bE = opening, bO = opening, bP = opening;
+    for (let w = 0; w < HORIZON_WEEKS; w++) {
+      const s = asOf + 1 + w * 7, e = s + 6;
+      const inW = (d) => d >= s && d <= e;
+      const fIn = sum(flows.filter((f) => f.direction === 'in' && inW(f.day)), (f) => f.amount);
+      const fOut = sum(flows.filter((f) => f.direction === 'out' && inW(f.day)), (f) => f.amount);
+      const rE = sum(receipts.filter((r) => inW(r.expected)), (r) => r.amount);
+      const rO = sum(receipts.filter((r) => inW(r.optimistic)), (r) => r.amount);
+      const rP = sum(receipts.filter((r) => inW(r.pessimistic)), (r) => r.amount);
+      bE += fIn + rE - fOut; bO += fIn + rO - fOut; bP += fIn + rP - fOut;
+      weeks.push({ start: ds(s), end: ds(e), inflowExpected: fIn + rE, outflow: fOut, balanceExpected: bE, balanceOptimistic: bO, balancePessimistic: bP });
+    }
+    const minOf = (k) => weeks.reduce((m, w) => (w[k] < m.v ? { v: w[k], w } : m), { v: Infinity, w: null });
+    const mE = minOf('balanceExpected'), mP = minOf('balancePessimistic');
+    const firstNeg = weeks.find((w) => w.balanceExpected < 0);
+    const firstNegP = weeks.find((w) => w.balancePessimistic < 0);
+    const last = weeks[weeks.length - 1];
+    let pattern, advice;
+    const need = num((st.need || {}).amount);
+    if (!firstNegP) {
+      pattern = 'no_gap';
+      advice = 'Your records show no cash shortfall in the next ' + HORIZON_WEEKS + ' weeks, even if buyers pay late. Borrowing may not be needed — consider waiting.';
+    } else if (!firstNeg) {
+      pattern = 'watch';
+      advice = 'A shortfall appears only if buyers pay as late as their worst history (from week of ' + hd(firstNegP.start) + '). Consider a smaller standby facility or asking the slow payer for a firm date.';
+    } else if (last.balanceExpected < 0 && last.balanceExpected <= weeks[weeks.length - 5].balanceExpected) {
+      pattern = 'structural';
+      advice = 'Cash stays negative to the end of the forecast and is not improving. This looks structural rather than a timing gap — more borrowing may worsen the position. A cash-flow review (pricing, costs, payment terms) should come first.';
+    } else if (last.balanceExpected < 0) {
+      pattern = 'slow_recovery';
+      advice = 'Cash goes negative from the week of ' + hd(firstNeg.start) + ' and is recovering, but not fully within ' + HORIZON_WEEKS + ' weeks. A longer tenor or a smaller purchase may fit better than a short bridge.';
+    } else {
+      pattern = 'timing_gap';
+      advice = 'Timing gap: cash goes negative from the week of ' + hd(firstNeg.start) + ' and recovers as receivables arrive. Options: short-term finance sized to the gap, renegotiating the supplier date, or asking the buyer for early payment.';
+    }
+    const gapExpected = mE.v < 0 ? -mE.v : 0;
+    const gapPessimistic = mP.v < 0 ? -mP.v : 0;
+    let sizing = null;
+    if (need && gapPessimistic > 0) {
+      if (need > gapPessimistic * 1.1) sizing = 'The requested amount is above the largest gap in the pessimistic case (₹' + fmtL(gapPessimistic) + '). Borrowing less would cost less.';
+      else if (need < gapExpected) sizing = 'The requested amount is below the expected peak gap (₹' + fmtL(gapExpected) + '). The shortfall may not be fully covered.';
+      else sizing = 'The requested amount sits within the expected-to-pessimistic gap range.';
+    }
+    return {
+      horizonWeeks: HORIZON_WEEKS, opening, weeks, receipts: receipts.map((r) => ({ ...r, optimistic: ds(r.optimistic), expected: ds(r.expected), pessimistic: ds(r.pessimistic) })),
+      notCounted, portfolioAvgDelay: round(portfolioAvg, 1), pattern, advice, sizing,
+      shortfall: firstNeg ? { from: firstNeg.start, peak: gapExpected, peakWeek: mE.w.start } : null,
+      shortfallPessimistic: firstNegP ? { from: firstNegP.start, peak: gapPessimistic } : null,
+    };
+  }
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function hd(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? +m[3] + ' ' + MON[+m[2] - 1] + ' ' + m[1] : s; }
+  function fmtL(x) { return (x / 1e5).toFixed(2) + ' L'; }
+
+  /* ---------------- 6. cost calculation ---------------- */
+  function loanCost(P, ratePct, feePct, tenorDays, repayment) {
+    const r = ratePct / 100;
+    const fee = P * (feePct || 0) / 100;
+    const feeTax = fee * GST_ON_FEES;
+    let interest, schedule = [];
+    if (repayment === 'monthly') {
+      const n = Math.max(1, Math.ceil(tenorDays / 30));
+      const i = r / 12;
+      const emi = i === 0 ? P / n : (P * i) / (1 - (1 + i) ** -n);
+      let bal = P;
+      for (let k = 1; k <= n; k++) {
+        const int = bal * i, prin = emi - int; bal -= prin;
+        schedule.push({ n: k, dayOffset: 30 * k, payment: emi, interest: int, principal: prin, balance: Math.max(0, bal) });
+      }
+      interest = emi * n - P;
+    } else {
+      interest = (P * r * tenorDays) / 365;
+      schedule.push({ n: 1, dayOffset: tenorDays, payment: P + interest, interest, principal: P, balance: 0 });
+    }
+    const totalCost = interest + fee;
+    return {
+      financed: P, interest, fee, feeTax, totalCost, cashReceived: P - fee - feeTax,
+      totalRepayment: P + interest, annualisedCost: P > 0 ? (totalCost / P) * (365 / tenorDays) * 100 : null,
+      tenorDays, repayment, schedule,
+    };
+  }
+
+  function discountCost(alloc, ratePct, feePct, asOf) {
+    let financed = 0, discount = 0, fee = 0, wDays = 0;
+    alloc.forEach((a) => {
+      const days = Math.max(1, dn(a.dueDate) - asOf);
+      financed += a.financed;
+      discount += (a.financed * ratePct / 100 * days) / 365;
+      fee += a.invoiceValue * (feePct || 0) / 100;
+      wDays += a.financed * days;
+    });
+    const tenor = financed > 0 ? wDays / financed : 0;
+    const feeTax = fee * GST_ON_FEES;
+    const totalCost = discount + fee;
+    return {
+      financed, interest: discount, fee, feeTax, totalCost, cashReceived: financed - discount - fee - feeTax,
+      totalRepayment: financed, annualisedCost: financed > 0 && tenor > 0 ? (totalCost / financed) * (365 / tenor) * 100 : null,
+      tenorDays: round(tenor), repayment: 'self_liquidating',
+      schedule: alloc.map((a, k) => ({ n: k + 1, date: a.dueDate, payment: a.financed, ref: a.ref, buyer: a.buyer })),
+    };
+  }
+
+  /* ---------------- 7. matching ---------------- */
+  function eligibleInvoices(st, offer) {
+    const asOf = dn(st.asOf);
+    const reasons = { notAccepted: 0, buyerType: 0, window: 0, anchor: 0, treds: 0, overdue: 0 };
+    const list = [];
+    (st.invoices || []).filter(usable).forEach((i) => {
+      const o = outstandingAt(i, asOf);
+      if (o <= 0) return;
+      const due = dn(i.dueDate);
+      if (due === null || due < asOf) { reasons.overdue++; return; }
+      if (offer.acceptedOnly && i.status !== 'accepted') { reasons.notAccepted++; return; }
+      if (i.status === 'disputed') { reasons.notAccepted++; return; }
+      if (offer.buyerTypes && offer.buyerTypes.indexOf(i.buyerType) < 0) { reasons.buyerType++; return; }
+      if (offer.anchors && offer.anchors.map((a) => a.toLowerCase()).indexOf(String(i.buyer).trim().toLowerCase()) < 0) { reasons.anchor++; return; }
+      if (offer.needsBuyerOnTReDS && !i.buyerOnTReDS) { reasons.treds++; return; }
+      const days = due - asOf;
+      if (days < (offer.minDaysToDue || 0) || days > (offer.maxDaysToDue || 9999)) { reasons.window++; return; }
+      list.push({ ref: i.number, buyer: i.buyer, dueDate: i.dueDate, outstanding: o, days });
+    });
+    list.sort((a, b) => dn(a.dueDate) - dn(b.dueDate));
+    return { list, reasons };
+  }
+
+  function describeInvoiceReasons(r) {
+    const parts = [];
+    if (r.overdue) parts.push(r.overdue + ' overdue or undated');
+    if (r.notAccepted) parts.push(r.notAccepted + ' not buyer-accepted or disputed');
+    if (r.buyerType) parts.push(r.buyerType + ' to buyer types this product does not cover');
+    if (r.anchor) parts.push(r.anchor + ' to buyers outside the programme’s anchor list');
+    if (r.treds) parts.push(r.treds + ' to buyers not onboarded on TReDS');
+    if (r.window) parts.push(r.window + ' outside the days-to-due window');
+    return parts.join('; ');
+  }
+
+  const isInvoiceType = (t) => t === 'invoice_discounting' || t === 'treds_route' || t === 'vendor_finance';
+
+  function evaluateOffer(st, offer) {
+    const asOf = dn(st.asOf);
+    const p = st.profile || {}, need = st.need || {};
+    const checks = [];
+    const chk = (label, pass, detail) => checks.push({ label, pass, detail });
+    const amount = num(need.amount), tenor = num(need.tenorDays);
+
+    if (dn(offer.validUntil) !== null && dn(offer.validUntil) < asOf) {
+      return { offer, state: 'expired', checks: [{ label: 'Terms current', pass: false, detail: 'Terms expired on ' + offer.validUntil + '. Not compared until the provider refreshes them.' }] };
+    }
+    // Need-level checks
+    if (amount === null) chk('Amount', null, 'Enter the amount you need.');
+    if (!need.purpose) chk('Purpose', null, 'Tell us what the money is for.');
+    else chk('Purpose', offer.purposes.indexOf(need.purpose) >= 0, offer.purposes.indexOf(need.purpose) >= 0 ? 'Product covers this purpose.' : 'Product does not cover "' + need.purpose.replace(/_/g, ' ') + '".');
+
+    // Business-level published conditions
+    const v = num(p.vintageYears);
+    if (offer.minVintage) chk('Business age', v === null ? null : v >= offer.minVintage, v === null ? 'Add years in operation.' : v + ' yrs vs minimum ' + offer.minVintage);
+    const t = num(p.turnoverL);
+    if (offer.minTurnoverL) chk('Annual turnover', t === null ? null : t >= offer.minTurnoverL, t === null ? 'Add turnover band.' : '₹' + t + ' L vs minimum ₹' + offer.minTurnoverL + ' L');
+    if (offer.states !== 'ALL') chk('Location', !p.state ? null : offer.states.indexOf(p.state) >= 0, !p.state ? 'Add your state.' : offer.states.indexOf(p.state) >= 0 ? 'Served in ' + p.state : 'Product only offered in ' + offer.states.join(', '));
+    if (offer.collateral) chk('Collateral', p.collateral === undefined || p.collateral === null || p.collateral === '' ? null : !!p.collateral, p.collateral ? 'You indicated collateral is available.' : 'Product requires collateral; you indicated none.');
+    if (offer.requiresUdyam) chk('Udyam registration', p.udyam === undefined || p.udyam === null || p.udyam === '' ? null : !!p.udyam, p.udyam ? 'Udyam registered.' : 'Product requires Udyam registration (free to obtain at udyamregistration.gov.in).');
+    if (offer.requiresWomenLed) chk('Women-led enterprise', p.womenLed === undefined || p.womenLed === null || p.womenLed === '' ? null : !!p.womenLed, p.womenLed === null || p.womenLed === undefined || p.womenLed === '' ? 'Not stated — this programme is for women-led enterprises.' : p.womenLed ? 'Meets programme condition.' : 'Programme is limited to women-led enterprises.');
+    if (offer.bankData && offer.bankData !== 'any') {
+      const have = BANK_RANK[p.bankCoverage];
+      const needR = BANK_RANK[offer.bankData];
+      chk('Bank statements', have === undefined ? null : have >= needR ? true : null,
+        have === undefined ? 'Bank data coverage not stated.' : have >= needR ? 'Coverage sufficient (' + p.bankCoverage + ').' : 'Needs ' + (offer.bankData === 'full' ? 'a complete 6-month' : 'at least a partial') + ' bank statement — you can add it or use assisted upload.');
+    }
+
+    // Product mechanics
+    let cost = null, alloc = null, capacity = null;
+    if (isInvoiceType(offer.type)) {
+      const e = eligibleInvoices(st, offer);
+      capacity = sum(e.list, (x) => x.outstanding) * (offer.advanceRate || 1);
+      if (!e.list.length) {
+        chk('Eligible invoices', false, 'No eligible invoices' + (describeInvoiceReasons(e.reasons) ? ' — ' + describeInvoiceReasons(e.reasons) : ' recorded') + '.');
+      } else {
+        let remaining = amount || capacity;
+        alloc = [];
+        e.list.forEach((x) => {
+          if (remaining <= 0) return;
+          const f = Math.min(x.outstanding * (offer.advanceRate || 1), remaining);
+          alloc.push({ ...x, financed: f, invoiceValue: x.outstanding });
+          remaining -= f;
+        });
+        const fin = sum(alloc, (a) => a.financed);
+        chk('Eligible invoices', true, e.list.length + ' eligible; up to ₹' + fmtL(capacity) + ' at ' + Math.round((offer.advanceRate || 1) * 100) + '% advance' + (describeInvoiceReasons(e.reasons) ? ' (excluded: ' + describeInvoiceReasons(e.reasons) + ')' : ''));
+        if (offer.minAmount && fin < offer.minAmount) chk('Minimum ticket', false, 'Eligible value ₹' + fmtL(fin) + ' is below the product minimum ₹' + fmtL(offer.minAmount));
+        cost = discountCost(alloc, offer.rate, offer.feePct, asOf);
+        if (offer.rateMax) cost.high = discountCost(alloc, offer.rateMax, offer.feePct, asOf);
+      }
+    } else {
+      if (amount !== null) chk('Amount range', amount >= offer.minAmount && amount <= offer.maxAmount, '₹' + fmtL(amount) + ' vs product range ₹' + fmtL(offer.minAmount) + '–' + fmtL(offer.maxAmount));
+      if (tenor === null) chk('Tenor', null, 'Add how long you need the money for.');
+      else chk('Tenor', tenor >= offer.minTenor && tenor <= offer.maxTenor, tenor + ' days vs product range ' + offer.minTenor + '–' + offer.maxTenor + ' days');
+      if (amount !== null && tenor !== null) cost = loanCost(amount, offer.rate, offer.feePct, tenor, offer.repayment);
+    }
+
+    const docsHave = p.docs || [];
+    const missingDocs = (offer.docs || []).filter((d) => docsHave.indexOf(d) < 0);
+    const state = checks.some((c) => c.pass === false) ? 'not_matched' : checks.some((c) => c.pass === null) ? 'needs_info' : 'matched';
+    return { offer, state, checks, cost, alloc, capacity, missingDocs };
+  }
+
+  function fitScores(st, results) {
+    const asOf = dn(st.asOf);
+    const need = st.need || {};
+    const amount = num(need.amount);
+    const req = dn(need.requiredDate);
+    const inflow = dn(need.expectedInflowDate);
+    const pool = results.filter((r) => (r.state === 'matched' || r.state === 'needs_info') && r.cost && r.cost.annualisedCost !== null);
+    const mid = (r) => (r.cost.high ? (r.cost.annualisedCost + r.cost.high.annualisedCost) / 2 : r.cost.annualisedCost);
+    const costs = pool.map(mid);
+    const cMin = Math.min(...costs), cMax = Math.max(...costs);
+    pool.forEach((r) => {
+      const o = r.offer, s = {}, why = {};
+      if (isInvoiceType(o.type)) {
+        s.amountTenor = amount ? Math.min(1, r.cost.financed / amount) : 1;
+        why.amountTenor = 'Covers ₹' + fmtL(r.cost.financed) + (amount ? ' of ₹' + fmtL(amount) : '');
+        s.repayment = 1; why.repayment = 'Self-liquidating: repaid from the buyer’s payment on the invoice due date.';
+      } else {
+        s.amountTenor = 1; why.amountTenor = 'Amount and tenor within published range.';
+        const start = req !== null ? req : asOf;
+        if (inflow === null) { s.repayment = 0.5; why.repayment = 'Expected collection date not given — alignment unknown.'; }
+        else if (o.repayment === 'monthly') {
+          s.repayment = inflow > start + 30 ? 0.6 : 1;
+          why.repayment = inflow > start + 30 ? 'First EMI (~' + ds(start + 30) + ') falls before your expected collection (' + need.expectedInflowDate + ').' : 'Collections expected before the first EMI.';
+        } else {
+          const repay = start + (num(need.tenorDays) || 0);
+          const gap = inflow - repay;
+          s.repayment = gap <= 0 ? 1 : Math.max(0, 1 - gap / 60);
+          why.repayment = gap <= 0 ? 'Repayment (' + ds(repay) + ') falls after expected collection (' + need.expectedInflowDate + ').' : 'Repayment due ' + gap + ' days before expected collection.';
+        }
+      }
+      const c = mid(r);
+      s.cost = cMax === cMin ? 1 : (cMax - c) / (cMax - cMin);
+      why.cost = 'Simple annualised cost ' + round(c, 1) + '% vs ' + round(cMin, 1) + '–' + round(cMax, 1) + '% across compared options.';
+      const nd = (o.docs || []).length;
+      s.eligibility = nd ? (nd - r.missingDocs.length) / nd : 1;
+      why.eligibility = r.missingDocs.length ? 'Missing: ' + r.missingDocs.join(', ').replace(/_/g, ' ') : 'All listed documents available.';
+      const daysLeft = req !== null ? req - asOf : null;
+      s.time = daysLeft === null ? 0.5 : o.turnaroundDays <= daysLeft ? 1 : Math.max(0, 1 - (o.turnaroundDays - daysLeft) / 14);
+      why.time = 'Published turnaround ' + o.turnaroundDays + ' days' + (daysLeft !== null ? ' vs ' + daysLeft + ' days until needed.' : '.');
+      r.subscores = s; r.reasons = why;
+      // Sponsorship is never an input here (report §2.4, RBI DL Directions 2025).
+      r.fit = round(100 * Object.keys(WEIGHTS).reduce((a, k) => a + WEIGHTS[k] * s[k], 0), 1);
+    });
+    return results;
+  }
+
+  function evaluate(st, catalogue) {
+    const ind = indicators(st);
+    const results = fitScores(st, catalogue.offers.map((o) => evaluateOffer(st, o)));
+    const order = { matched: 0, needs_info: 1, not_matched: 2, expired: 3 };
+    results.sort((a, b) => order[a.state] - order[b.state] || (b.fit || 0) - (a.fit || 0) || a.offer.id.localeCompare(b.offer.id));
+    return {
+      ruleVersion: RULE_VERSION, ruleDate: RULE_DATE, catalogueVersion: catalogue.version, catalogueDate: catalogue.date,
+      evaluatedFor: st.asOf, weights: WEIGHTS,
+      indicators: ind, flags: dataQuality(st), cautions: cautions(st, ind),
+      buyers: buyerBehaviour(st), forecast: forecast(st), results,
+    };
+  }
+
+  function sortResults(results, key) {
+    const val = {
+      fit: (r) => -(r.fit || 0),
+      cost: (r) => (r.cost ? (r.cost.high ? (r.cost.annualisedCost + r.cost.high.annualisedCost) / 2 : r.cost.annualisedCost) : 1e9),
+      time: (r) => r.offer.turnaroundDays,
+    }[key];
+    return results.slice().sort((a, b) => val(a) - val(b) || a.offer.id.localeCompare(b.offer.id));
+  }
+
+  /* ---------------- 8. consent + referral ---------------- */
+  const FIELD_CATALOG = {
+    businessName: { label: 'Business name and legal form', why: 'Identifies your business to the provider.' },
+    contact: { label: 'Contact person and phone', why: 'So the provider can reach you about this referral.' },
+    location: { label: 'State and industry', why: 'Product availability depends on location and sector.' },
+    vintage: { label: 'Years in operation and turnover band', why: 'Published product conditions.' },
+    udyam: { label: 'Udyam registration status', why: 'Needed for MSME-specific routes.' },
+    need: { label: 'Amount, purpose, required date and tenor', why: 'Describes what you are asking for.' },
+    invoices: { label: 'Details of the invoices to be financed', why: 'Invoice-based products are secured on these receivables.' },
+    indicators: { label: 'Working-capital indicators (DSO, overdue share, concentration)', why: 'Optional summary to speed up the provider’s review.' },
+    buyerHistory: { label: 'Buyer payment history summary', why: 'Optional. Helps the provider understand collection timing.' },
+    bank: { label: 'Bank statement coverage flag', why: 'Tells the provider whether statements still need to be collected. Statements themselves are not shared.' },
+  };
+
+  function snapshot(st, field, ev, res) {
+    const p = st.profile || {}, n = st.need || {};
+    switch (field) {
+      case 'businessName': return (p.name || '') + ' (' + (p.legalForm || '') + ')';
+      case 'contact': return (p.contactName || '') + ', ' + (p.contactPhone || '');
+      case 'location': return (p.state || '') + ' · ' + (p.industry || '');
+      case 'vintage': return (p.vintageYears || '?') + ' yrs · ₹' + (p.turnoverL || '?') + ' L turnover';
+      case 'udyam': return p.udyam ? 'Registered' : 'Not registered';
+      case 'need': return '₹' + fmtL(+n.amount || 0) + ' · ' + (n.purpose || '').replace(/_/g, ' ') + ' · by ' + (n.requiredDate || '?') + ' · ' + (n.tenorDays || '?') + ' days';
+      case 'invoices': return res && res.alloc ? res.alloc.map((a) => a.ref + ' / ' + a.buyer + ' / due ' + a.dueDate + ' / ₹' + Math.round(a.outstanding)).join('; ') : 'Not applicable';
+      case 'indicators': { const i = ev.indicators; return 'DSO ' + (i.dso.value ?? 'n/a') + ' d · overdue ' + (i.overdueShare.value ?? 'n/a') + '% · top buyer ' + (i.concentration.value ?? 'n/a') + '%'; }
+      case 'buyerHistory': return ev.buyers.map((b) => b.buyer + ': ' + b.band).join('; ');
+      case 'bank': return p.bankCoverage || 'unknown';
+      default: return '';
+    }
+  }
+
+  function createReferral(st, ev, offerId, sharedFields, now, seq) {
+    const res = ev.results.find((r) => r.offer.id === offerId);
+    if (!res) throw new Error('Unknown offer');
+    if (res.state !== 'matched') throw new Error('Only matched options can be referred. Complete the missing information first.');
+    const o = res.offer;
+    const missing = o.requiredFields.filter((f) => sharedFields.indexOf(f) < 0);
+    if (missing.length) throw new Error('This provider needs: ' + missing.map((f) => FIELD_CATALOG[f].label).join(', ') + '. You can choose another option instead.');
+    const allowed = o.requiredFields.concat(o.optionalFields || []);
+    const fields = sharedFields.filter((f) => allowed.indexOf(f) >= 0);
+    const ts = now || new Date().toISOString();
+    const day = ts.slice(0, 10).replace(/-/g, '');
+    const ref = 'CFB-' + day + '-' + String(seq || 1).padStart(4, '0');
+    return {
+      ref, offerId: o.id, provider: o.provider, product: o.product,
+      shared: fields.map((f) => ({ field: f, label: FIELD_CATALOG[f].label, value: snapshot(st, f, ev, res) })),
+      notShared: Object.keys(FIELD_CATALOG).filter((f) => fields.indexOf(f) < 0).map((f) => FIELD_CATALOG[f].label),
+      consent: {
+        id: 'CNS-' + day + '-' + String(seq || 1).padStart(4, '0'),
+        purpose: 'Referral to ' + o.provider + ' for "' + o.product + '" so the provider can assess the request. The provider makes all credit decisions.',
+        recipient: o.provider, given: ts, retentionDays: 90, withdrawRoute: 'Referrals tab → Withdraw consent, or email grievance@cashflowbridge.example',
+        ruleVersion: RULE_VERSION, catalogueVersion: ev.catalogueVersion, termsDate: o.termsDate,
+      },
+      platformCompensation: o.paysPlatform,
+      fitAtReferral: res.fit,
+      status: 'awaiting_provider',
+      history: [
+        { at: ts, status: 'referred_simulated', label: STATUS.referred_simulated },
+        { at: ts, status: 'awaiting_provider', label: STATUS.awaiting_provider },
+      ],
+    };
+  }
+
+  function withdrawConsent(ref, now) {
+    const ts = now || new Date().toISOString();
+    return { ...ref, status: 'consent_withdrawn', history: ref.history.concat([{ at: ts, status: 'consent_withdrawn', label: STATUS.consent_withdrawn }]) };
+  }
+
+  /* ---------------- 9. CSV import ---------------- */
+  const CSV_COLS = ['number', 'buyer', 'buyerType', 'buyerOnTReDS', 'invoiceDate', 'dueDate', 'gross', 'gst', 'paidAmount', 'paidDate', 'status'];
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    const clean = rows.filter((r) => r.some((c) => c.trim() !== ''));
+    if (!clean.length) return { invoices: [], errors: ['File is empty'] };
+    const head = clean[0].map((h) => h.trim());
+    const missing = CSV_COLS.filter((c) => ['number', 'buyer', 'invoiceDate', 'dueDate', 'gross'].indexOf(c) >= 0 && head.indexOf(c) < 0);
+    if (missing.length) return { invoices: [], errors: ['Missing columns: ' + missing.join(', ')] };
+    const invoices = clean.slice(1).map((r, k) => {
+      const o = { id: 'csv-' + (k + 1) };
+      head.forEach((h, j) => { if (CSV_COLS.indexOf(h) >= 0) o[h] = (r[j] || '').trim(); });
+      ['gross', 'gst', 'paidAmount'].forEach((f) => { if (o[f] !== undefined) o[f] = o[f] === '' ? '' : +o[f].replace(/[₹,\s]/g, ''); });
+      o.buyerOnTReDS = /^(true|yes|y|1)$/i.test(o.buyerOnTReDS || '');
+      o.status = o.status || 'accepted';
+      o.buyerType = o.buyerType || 'corporate';
+      return o;
+    });
+    return { invoices, errors: [] };
+  }
+  function toCSV(invoices) {
+    const esc = (v) => { const s = v === undefined || v === null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return [CSV_COLS.join(',')].concat(invoices.map((i) => CSV_COLS.map((c) => esc(i[c])).join(','))).join('\n');
+  }
+
+  return {
+    RULE_VERSION, RULE_DATE, WEIGHTS, STATUS, FIELD_CATALOG, CSV_COLS,
+    dn, ds, addMonths, outstandingAt,
+    dataQuality, indicators, cautions, buyerBehaviour, forecast, expandFlows,
+    loanCost, discountCost, eligibleInvoices, evaluateOffer, evaluate, sortResults,
+    createReferral, withdrawConsent, parseCSV, toCSV,
+  };
+});
+
+</script>
+<script>
+/*
+ * CashFlow Bridge — synthetic data (prototype)
+ * ALL providers, terms, businesses, buyers and invoices below are FICTIONAL.
+ * Any resemblance to real entities is coincidental. Terms are illustrative and
+ * must not be read as real market pricing.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CFBData = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const ALL_PURPOSES = ['raw_material', 'payroll', 'receivable_gap', 'seasonal_stock', 'operating_expenses'];
+  const BASE_REQ = ['businessName', 'contact', 'location', 'vintage', 'need'];
+
+  const catalogue = {
+    version: 'catalogue-1.2 (synthetic)',
+    date: '2026-11-20',
+    offers: [
+      {
+        id: 'arunodaya-wcdl', provider: 'Arunodaya Small Finance Bank', product: 'Working Capital Demand Loan',
+        type: 'term_loan', minAmount: 200000, maxAmount: 2500000, minTenor: 30, maxTenor: 180,
+        rate: 17.0, feePct: 1.0, repayment: 'bullet', minVintage: 2, minTurnoverL: 50, states: 'ALL',
+        purposes: ALL_PURPOSES, collateral: false, requiresUdyam: false, bankData: 'partial',
+        docs: ['gst_returns_12m', 'bank_6m', 'udyam_cert', 'kyc_promoter'], turnaroundDays: 5,
+        penal: '2% p.a. on overdue principal (fictional)', termsDate: '2026-11-20', validUntil: '2027-02-28',
+        paysPlatform: 'Referral fee of 0.5% of any sanctioned amount, paid by the provider (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ.concat(['bank']), optionalFields: ['udyam', 'indicators', 'buyerHistory'],
+      },
+      {
+        id: 'kaveri-id', provider: 'Kaveri Capital (NBFC)', product: 'Invoice Discounting (with recourse)',
+        type: 'invoice_discounting', minAmount: 100000, maxAmount: 5000000, advanceRate: 0.8,
+        rate: 14.0, feePct: 0.5, minVintage: 1, minTurnoverL: 25, states: 'ALL',
+        purposes: ['raw_material', 'payroll', 'receivable_gap', 'operating_expenses'],
+        buyerTypes: ['corporate', 'psu'], acceptedOnly: true, minDaysToDue: 15, maxDaysToDue: 120, bankData: 'partial',
+        docs: ['invoice_copies', 'gst_returns_12m', 'kyc_promoter'], turnaroundDays: 3,
+        penal: '18% p.a. on amount unpaid after due date (fictional)', termsDate: '2026-11-18', validUntil: '2027-01-31',
+        paysPlatform: 'Referral fee of ₹1,500 per qualified lead, paid by the provider (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ.concat(['invoices']), optionalFields: ['udyam', 'indicators', 'buyerHistory', 'bank'],
+      },
+      {
+        id: 'treds-route', provider: 'Any RBI-authorised TReDS platform', product: 'TReDS receivable discounting (route information)',
+        type: 'treds_route', minAmount: 0, maxAmount: 1e9, advanceRate: 1.0,
+        rate: 8.5, rateMax: 12.0, feePct: 0, minVintage: 0, states: 'ALL', purposes: ALL_PURPOSES,
+        buyerTypes: ['corporate', 'psu', 'govt'], acceptedOnly: true, needsBuyerOnTReDS: true, requiresUdyam: true,
+        minDaysToDue: 7, maxDaysToDue: 180, bankData: 'any',
+        docs: ['udyam_cert', 'kyc_promoter', 'invoice_copies'], turnaroundDays: 4,
+        penal: 'Set by the TReDS platform rulebook', termsDate: '2026-11-15', validUntil: '2027-06-30',
+        paysPlatform: 'None — CashFlow Bridge receives no payment for this route', sponsored: false, route: true,
+        routeNote: 'Rates are set by financier bids on the TReDS platform after your buyer accepts the factoring unit. The range shown is illustrative. Platform charges apply as per the TReDS operator’s schedule.',
+        requiredFields: BASE_REQ.concat(['udyam', 'invoices']), optionalFields: [],
+      },
+      {
+        id: 'sahyadri-cc', provider: 'Sahyadri Co-operative Bank', product: 'Cash Credit limit',
+        type: 'cash_credit', minAmount: 500000, maxAmount: 5000000, minTenor: 90, maxTenor: 365,
+        rate: 11.5, feePct: 0.5, repayment: 'bullet', minVintage: 3, minTurnoverL: 100,
+        states: ['Maharashtra', 'Goa', 'Gujarat'], purposes: ALL_PURPOSES, collateral: true, bankData: 'partial',
+        docs: ['financials_audited', 'itr_2y', 'bank_6m', 'collateral_docs', 'gst_returns_12m'], turnaroundDays: 21,
+        penal: '2% p.a. above applicable rate on overdrawn amount (fictional)', termsDate: '2026-11-10', validUntil: '2027-03-31',
+        paysPlatform: 'Referral fee of ₹2,000 per qualified lead (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ.concat(['bank', 'udyam']), optionalFields: ['indicators'],
+      },
+      {
+        id: 'quickledger-stbl', provider: 'QuickLedger Finance (NBFC)', product: 'Short-term Business Loan (unsecured)',
+        type: 'term_loan', minAmount: 100000, maxAmount: 1000000, minTenor: 60, maxTenor: 365,
+        rate: 24.0, feePct: 2.0, repayment: 'monthly', minVintage: 1, minTurnoverL: 20, states: 'ALL',
+        purposes: ALL_PURPOSES, collateral: false, bankData: 'full',
+        docs: ['bank_6m', 'gst_returns_12m', 'kyc_promoter'], turnaroundDays: 2,
+        penal: '3% per month on overdue EMI (fictional)', termsDate: '2026-11-25', validUntil: '2027-01-31',
+        paysPlatform: 'Sponsored placement fee plus 1% referral fee on disbursal (disclosed)', sponsored: true,
+        requiredFields: BASE_REQ.concat(['bank']), optionalFields: ['indicators'],
+      },
+      {
+        id: 'nirmaan-vf', provider: 'Nirmaan Fintech (NBFC)', product: 'Vendor finance — Bharat Tractors supplier programme',
+        type: 'vendor_finance', minAmount: 50000, maxAmount: 3000000, advanceRate: 0.9,
+        rate: 12.5, feePct: 0.75, minVintage: 1, states: 'ALL', purposes: ALL_PURPOSES,
+        anchors: ['Bharat Tractors Ltd'], acceptedOnly: true, minDaysToDue: 7, maxDaysToDue: 90, bankData: 'any',
+        docs: ['invoice_copies', 'kyc_promoter'], turnaroundDays: 2,
+        penal: 'Recovered from anchor payment (fictional)', termsDate: '2026-11-12', validUntil: '2027-03-31',
+        paysPlatform: 'Referral fee of ₹1,000 per onboarded supplier (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ.concat(['invoices']), optionalFields: ['udyam'],
+      },
+      {
+        id: 'pragati-wl', provider: 'Pragati Small Finance Bank', product: 'Mahila Udyam Credit Line',
+        type: 'term_loan', minAmount: 100000, maxAmount: 2000000, minTenor: 60, maxTenor: 365,
+        rate: 13.5, feePct: 0.5, repayment: 'monthly', minVintage: 1, states: 'ALL', purposes: ALL_PURPOSES,
+        collateral: false, requiresUdyam: true, requiresWomenLed: true, bankData: 'partial',
+        docs: ['udyam_cert', 'bank_6m', 'gst_returns_12m', 'kyc_promoter'], turnaroundDays: 7,
+        penal: '2% p.a. on overdue EMI (fictional)', termsDate: '2026-11-05', validUntil: '2027-03-31',
+        paysPlatform: 'Referral fee of 0.4% of sanctioned amount (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ.concat(['udyam', 'bank']), optionalFields: ['indicators'],
+      },
+      {
+        id: 'meridian-flexi', provider: 'Meridian Credit (NBFC)', product: 'Flexi Working Capital',
+        type: 'term_loan', minAmount: 100000, maxAmount: 1500000, minTenor: 30, maxTenor: 180,
+        rate: 19.0, feePct: 1.5, repayment: 'bullet', minVintage: 1, states: 'ALL', purposes: ALL_PURPOSES,
+        bankData: 'partial', docs: ['bank_6m', 'kyc_promoter'], turnaroundDays: 3,
+        penal: '2% per month (fictional)', termsDate: '2026-08-01', validUntil: '2026-10-31',
+        paysPlatform: 'Referral fee of 1% (disclosed)', sponsored: false,
+        requiredFields: BASE_REQ, optionalFields: [],
+      },
+    ],
+  };
+
+  const DOCS = {
+    gst_returns_12m: 'GST returns (12 months)', bank_6m: 'Bank statements (6 months)', bank_3m: 'Bank statements (3 months)',
+    udyam_cert: 'Udyam certificate', itr_2y: 'Income-tax returns (2 years)', financials_audited: 'Audited financials',
+    invoice_copies: 'Copies of invoices', kyc_promoter: 'Promoter KYC', collateral_docs: 'Collateral documents',
+  };
+
+  const PURPOSES = {
+    raw_material: 'Raw material / inputs', payroll: 'Wages and salaries', receivable_gap: 'Bridge until a customer pays',
+    seasonal_stock: 'Seasonal stock', operating_expenses: 'Other operating expenses',
+  };
+
+  const inv = (id, number, buyer, buyerType, onT, invoiceDate, dueDate, taxable, gstPct, paidDate, status, gstOverride) => {
+    const gst = gstOverride !== undefined ? gstOverride : Math.round(taxable * gstPct / 100);
+    const gross = taxable + gst;
+    return { id, number, buyer, buyerType, buyerOnTReDS: onT, invoiceDate, dueDate, gross, gst, paidAmount: paidDate ? gross : '', paidDate: paidDate || '', status: status || 'accepted' };
+  };
+
+  const scenarios = [
+    {
+      key: 'firm-a',
+      title: 'Shree Ganesh Precision Works',
+      blurb: 'Pune auto-component job shop. Needs ₹8 L for steel while a large buyer’s invoice is pending. Report test case §6.2.',
+      state: {
+        asOf: '2026-12-04',
+        profile: {
+          name: 'Shree Ganesh Precision Works', legalForm: 'Partnership firm', industry: 'Auto components — CNC machining', sector: 'manufacturing',
+          state: 'Maharashtra', vintageYears: 6, turnoverL: 320, employees: '21–50', udyam: true, womenLed: false, collateral: false,
+          bankCoverage: 'partial', accounting: 'software', inventoryDays: 35, payableDays: 30, openingCash: 250000,
+          docs: ['gst_returns_12m', 'bank_3m', 'udyam_cert', 'kyc_promoter', 'invoice_copies', 'itr_2y'],
+          contactName: 'Prakash Kulkarni (synthetic)', contactPhone: '+91 90000 00001',
+        },
+        need: { amount: 800000, purpose: 'raw_material', requiredDate: '2026-12-10', tenorDays: 90, expectedInflowDate: '2026-12-31', repaymentSource: 'Collection from Vardhaman Auto Components invoice INV-2611', currentFacilities: 'None', openToNonCredit: true },
+        invoices: [
+          inv('a1', 'INV-2541', 'Vardhaman Auto Components Ltd', 'corporate', true, '2026-06-15', '2026-08-14', 500000, 18, '2026-08-26'),
+          inv('a2', 'INV-2549', 'Konkan Fabricators', 'msme', false, '2026-06-28', '2026-08-27', 100000, 18, '2026-09-25'),
+          inv('a3', 'INV-2556', 'Vardhaman Auto Components Ltd', 'corporate', true, '2026-07-14', '2026-09-12', 550000, 18, '2026-09-22'),
+          inv('a4', 'INV-2560', 'Deccan Pumps Pvt Ltd', 'corporate', false, '2026-07-25', '2026-09-23', 200000, 18, '2026-09-22'),
+          inv('a5', 'INV-2569', 'Vardhaman Auto Components Ltd', 'corporate', true, '2026-08-12', '2026-10-11', 600000, 18, '2026-10-25'),
+          inv('a6', 'INV-2574', 'Konkan Fabricators', 'msme', false, '2026-08-20', '2026-10-19', 100000, 18, '2026-11-12', 'accepted', 17000),
+          inv('a7', 'INV-2583', 'Vardhaman Auto Components Ltd', 'corporate', true, '2026-09-10', '2026-11-09', 450000, 18, '2026-11-20'),
+          inv('a8', 'INV-2588', 'Deccan Pumps Pvt Ltd', 'corporate', false, '2026-09-20', '2026-11-19', 150000, 18, '2026-11-18'),
+          inv('a9', 'INV-2597', 'Konkan Fabricators', 'msme', false, '2026-09-15', '2026-11-14', 200000, 18, ''),
+          inv('a10', 'INV-2611', 'Vardhaman Auto Components Ltd', 'corporate', true, '2026-10-20', '2026-12-19', 600000, 18, ''),
+          inv('a11', 'INV-2618', 'Deccan Pumps Pvt Ltd', 'corporate', false, '2026-11-10', '2027-01-09', 200000, 18, ''),
+        ],
+        flows: [
+          { id: 'f1', label: 'Wages paid (Sep–Nov)', direction: 'out', amount: 945000, date: '2026-11-30', recurring: 'once' },
+          { id: 'f2', label: 'Raw material paid (Sep–Nov)', direction: 'out', amount: 1820000, date: '2026-11-15', recurring: 'once' },
+          { id: 'f3', label: 'Rent and utilities paid (Sep–Nov)', direction: 'out', amount: 315000, date: '2026-11-05', recurring: 'once' },
+          { id: 'f4', label: 'Steel purchase — stockist', direction: 'out', amount: 850000, date: '2026-12-10', recurring: 'once' },
+          { id: 'f5', label: 'Wages and salaries', direction: 'out', amount: 320000, date: '2026-12-31', recurring: 'monthly' },
+          { id: 'f6', label: 'Factory rent', direction: 'out', amount: 60000, date: '2027-01-05', recurring: 'monthly' },
+          { id: 'f7', label: 'Power and consumables', direction: 'out', amount: 45000, date: '2026-12-15', recurring: 'monthly' },
+          { id: 'f8', label: 'Scrap sales (owner estimate)', direction: 'in', amount: 30000, date: '2026-12-12', recurring: 'monthly' },
+          { id: 'f9', label: 'Collections on new orders (owner estimate)', direction: 'in', amount: 650000, date: '2027-01-25', recurring: 'monthly' },
+        ],
+      },
+    },
+    {
+      key: 'firm-b',
+      title: 'Lakshmi Kirana & General Stores',
+      blurb: 'Hyderabad neighbourhood store. Mostly cash sales, paper records, no bank data. Tests the “insufficient data” path.',
+      state: {
+        asOf: '2026-12-04',
+        profile: {
+          name: 'Lakshmi Kirana & General Stores', legalForm: 'Proprietorship', industry: 'Grocery retail', sector: 'trading',
+          state: 'Telangana', vintageYears: 4, turnoverL: 35, employees: '1–5', udyam: false, womenLed: '', collateral: false,
+          bankCoverage: 'none', accounting: 'paper', inventoryDays: '', payableDays: '', openingCash: 40000,
+          docs: ['kyc_promoter'], contactName: 'S. Lakshmi (synthetic)', contactPhone: '+91 90000 00002',
+        },
+        need: { amount: 150000, purpose: 'seasonal_stock', requiredDate: '2026-12-20', tenorDays: 60, expectedInflowDate: '2027-01-20', repaymentSource: 'Sankranti festival sales', currentFacilities: 'Supplier credit (15 days)', openToNonCredit: true },
+        invoices: [],
+        flows: [
+          { id: 'b1', label: 'Festival stock purchase', direction: 'out', amount: 150000, date: '2026-12-20', recurring: 'once' },
+          { id: 'b2', label: 'Cash sales (owner estimate)', direction: 'in', amount: 42000, date: '2026-12-06', recurring: 'weekly' },
+          { id: 'b3', label: 'Regular stock top-up', direction: 'out', amount: 30000, date: '2026-12-08', recurring: 'weekly' },
+          { id: 'b4', label: 'Shop rent', direction: 'out', amount: 18000, date: '2026-12-05', recurring: 'monthly' },
+        ],
+      },
+    },
+    {
+      key: 'firm-c',
+      title: 'Pixelcraft Digital Studio LLP',
+      blurb: 'Bengaluru design studio, women-led. Needs ₹4 L for December payroll before two corporate clients pay.',
+      state: {
+        asOf: '2026-12-04',
+        profile: {
+          name: 'Pixelcraft Digital Studio LLP', legalForm: 'LLP', industry: 'Design and digital services', sector: 'services',
+          state: 'Karnataka', vintageYears: 3, turnoverL: 140, employees: '6–20', udyam: true, womenLed: true, collateral: false,
+          bankCoverage: 'full', accounting: 'software', inventoryDays: 0, payableDays: 15, openingCash: 180000,
+          docs: ['gst_returns_12m', 'bank_6m', 'udyam_cert', 'kyc_promoter', 'itr_2y', 'invoice_copies'],
+          contactName: 'Ananya Rao (synthetic)', contactPhone: '+91 90000 00003',
+        },
+        need: { amount: 400000, purpose: 'payroll', requiredDate: '2026-12-30', tenorDays: 60, expectedInflowDate: '2027-01-25', repaymentSource: 'Northwind Retail and Zenith Hospitals invoices', currentFacilities: 'Business credit card', openToNonCredit: true },
+        invoices: [
+          inv('c1', 'PX-1041', 'Brightline Edtech Pvt Ltd', 'corporate', false, '2026-08-05', '2026-09-04', 100000, 18, '2026-09-30'),
+          inv('c2', 'PX-1046', 'Northwind Retail India Pvt Ltd', 'corporate', false, '2026-08-28', '2026-10-27', 250000, 18, '2026-10-27'),
+          inv('c3', 'PX-1052', 'Zenith Hospitals Ltd', 'corporate', true, '2026-09-18', '2026-10-18', 150000, 18, '2026-10-24'),
+          inv('c4', 'PX-1058', 'Brightline Edtech Pvt Ltd', 'corporate', false, '2026-10-01', '2026-10-31', 100000, 18, '2026-11-28'),
+          inv('c5', 'PX-1063', 'Northwind Retail India Pvt Ltd', 'corporate', false, '2026-11-21', '2027-01-20', 300000, 18, ''),
+          inv('c6', 'PX-1064', 'Zenith Hospitals Ltd', 'corporate', true, '2026-12-01', '2027-01-05', 200000, 18, ''),
+          inv('c7', 'PX-1059', 'Brightline Edtech Pvt Ltd', 'corporate', false, '2026-10-20', '2026-11-19', 80000, 18, '', 'disputed'),
+        ],
+        flows: [
+          { id: 'c-f1', label: 'Salaries paid (Sep–Nov)', direction: 'out', amount: 1080000, date: '2026-11-30', recurring: 'once' },
+          { id: 'c-f2', label: 'Software and rent paid (Sep–Nov)', direction: 'out', amount: 210000, date: '2026-11-10', recurring: 'once' },
+          { id: 'c-f3', label: 'Salaries', direction: 'out', amount: 370000, date: '2026-12-30', recurring: 'monthly' },
+          { id: 'c-f4', label: 'Studio rent and software', direction: 'out', amount: 70000, date: '2026-12-10', recurring: 'monthly' },
+          { id: 'c-f5', label: 'Retainer — Brightline (owner estimate)', direction: 'in', amount: 120000, date: '2027-01-15', recurring: 'monthly' },
+          { id: 'c-f6', label: 'New project billing (owner estimate)', direction: 'in', amount: 300000, date: '2027-02-10', recurring: 'monthly' },
+        ],
+      },
+    },
+  ];
+
+  const blank = {
+    asOf: '2026-12-04',
+    profile: { name: '', legalForm: '', industry: '', sector: '', state: '', vintageYears: '', turnoverL: '', employees: '', udyam: '', womenLed: '', collateral: '', bankCoverage: '', accounting: '', inventoryDays: '', payableDays: '', openingCash: '', docs: [], contactName: '', contactPhone: '' },
+    need: { amount: '', purpose: '', requiredDate: '', tenorDays: '', expectedInflowDate: '', repaymentSource: '', currentFacilities: '', openToNonCredit: true },
+    invoices: [], flows: [],
+  };
+
+  return { catalogue, scenarios, blank, DOCS, PURPOSES };
+});
+
+</script>
+<script>
+/*
+ * CashFlow Bridge — web app (prototype UI)
+ * Vanilla JS, no build-time framework. State lives in memory (and in this
+ * browser's localStorage when available). When served by backend/server.js
+ * (data-backend="on"), referrals and the audit log are also posted to the API.
+ */
+{
+  const E = window.CFBEngine, D = window.CFBData;
+  const $ = (s) => document.querySelector(s);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inr = (x) => (x === null || x === undefined || isNaN(x) ? '—' : (x < 0 ? '−₹' : '₹') + Math.abs(Math.round(x)).toLocaleString('en-IN'));
+  const lakh = (x) => (x === null || x === undefined || isNaN(x) ? '—' : '₹' + (x / 1e5).toFixed(2) + ' L');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const fdate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? +m[3] + ' ' + MON[+m[2] - 1] + ' ' + m[1] : '—'; };
+  const sdate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? +m[3] + ' ' + MON[+m[2] - 1] : ''; };
+  const BACKEND = document.documentElement.dataset.backend === 'on';
+  const TYPE_LABEL = { term_loan: 'Term loan', invoice_discounting: 'Invoice discounting', treds_route: 'TReDS route', cash_credit: 'Cash credit', vendor_finance: 'Vendor finance' };
+  const STATE_LABEL = { matched: 'Matches your need', needs_info: 'Needs more information', not_matched: 'Not matched', expired: 'Terms out of date' };
+  const STATES = ['Andhra Pradesh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal', 'Other'];
+
+  /* ---------------- state ---------------- */
+  const S = { key: 'firm-a', st: null, referrals: [], audit: [], seq: 1, sort: 'fit', compare: [], consentFor: null, consentFields: [], ack: false, editInv: null };
+  function loadScenario(key) {
+    const sc = D.scenarios.find((s) => s.key === key);
+    S.key = key; S.st = clone(sc ? sc.state : D.blank); S.compare = []; S.consentFor = null; S.editInv = null;
+    log('scenario_loaded', sc ? sc.title : 'Blank business');
+  }
+  function persist() { try { localStorage.setItem('cfb-proto-v1', JSON.stringify({ key: S.key, st: S.st, referrals: S.referrals, audit: S.audit.slice(-300), seq: S.seq })); } catch (e) { /* storage unavailable */ } }
+  function restore() {
+    try { const x = JSON.parse(localStorage.getItem('cfb-proto-v1') || 'null'); if (x && x.st) { Object.assign(S, x); return true; } } catch (e) { /* ignore */ }
+    return false;
+  }
+  function log(event, detail) {
+    const entry = { at: new Date().toISOString(), event, detail: String(detail || ''), ruleVersion: E.RULE_VERSION };
+    S.audit.push(entry);
+    if (BACKEND) fetch('api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) }).catch(() => {});
+  }
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200); }
+  const ev = () => E.evaluate(S.st, D.catalogue);
+
+  /* ---------------- routing ---------------- */
+  const VIEWS = [
+    ['start', 'Start'], ['business', 'Business'], ['need', 'Need'], ['records', 'Records'],
+    ['cash', 'Cash view'], ['options', 'Options'], ['consent', 'Consent'], ['referrals', 'Referrals'], ['method', 'Method'],
+  ];
+  const STEP = { business: 1, need: 2, records: 3, cash: 4, options: 5, consent: 6, referrals: 7 };
+  const view = () => { const h = location.hash.slice(1); return VIEWS.some((v) => v[0] === h) ? h : 'start'; };
+
+  function profileCompleteness() {
+    const p = S.st.profile;
+    const f = ['name', 'legalForm', 'industry', 'sector', 'state', 'vintageYears', 'turnoverL', 'udyam', 'collateral', 'bankCoverage', 'accounting', 'openingCash', 'contactName'];
+    const done = f.filter((k) => p[k] !== '' && p[k] !== null && p[k] !== undefined).length;
+    return Math.round((done / f.length) * 100);
+  }
+  function stepDone(v) {
+    const n = S.st.need;
+    return {
+      business: profileCompleteness() >= 80,
+      need: !!(n.amount && n.purpose && n.requiredDate && n.tenorDays),
+      records: S.st.invoices.length + S.st.flows.length > 0,
+      cash: S.st.invoices.length + S.st.flows.length > 0,
+      options: false, consent: S.referrals.length > 0, referrals: false,
+    }[v];
+  }
+
+  function renderTabs() {
+    const cur = view();
+    $('#tabs').innerHTML = VIEWS.map(([k, label]) => `<a href="#${k}" class="${stepDone(k) ? 'done' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${STEP[k] ? '<b>' + STEP[k] + '</b>' : ''}${esc(label)}</a>`).join('');
+    const a = $('#tabs a[aria-current]'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function renderFirmSel() {
+    $('#firmSel').innerHTML = D.scenarios.map((s) => `<option value="${s.key}" ${s.key === S.key ? 'selected' : ''}>${esc(s.title)}</option>`).join('') + `<option value="blank" ${S.key === 'blank' ? 'selected' : ''}>Blank business (enter your own)</option>`;
+  }
+  function render() {
+    renderTabs(); renderFirmSel();
+    const v = view();
+    $('#main').innerHTML = R[v]();
+    if (v === 'cash') drawChart();
+    persist();
+  }
+
+  /* ---------------- field helpers ---------------- */
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), S.st);
+  function set(path, val) { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], S.st)[last] = val; }
+  function field(path, label, opt = {}) {
+    const v = get(path);
+    const hint = opt.hint ? `<small>${esc(opt.hint)}</small>` : '';
+    const cls = opt.full ? 'f full' : 'f';
+    if (opt.options) {
+      return `<label class="${cls}">${esc(label)}${hint}<select data-bind="${path}" data-kind="${opt.kind || 'text'}"><option value="">Select…</option>${opt.options.map(([val, l]) => `<option value="${esc(val)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    }
+    return `<label class="${cls}">${esc(label)}${hint}<input data-bind="${path}" data-kind="${opt.type === 'number' ? 'number' : 'text'}" type="${opt.type || 'text'}" ${opt.type === 'number' ? 'inputmode="decimal" min="0"' : ''} value="${esc(v)}" placeholder="${esc(opt.ph || '')}"></label>`;
+  }
+  const YN = [['true', 'Yes'], ['false', 'No']];
+
+  /* ---------------- views ---------------- */
+  const R = {};
+
+  R.start = () => {
+    const cards = D.scenarios.map((s) => `
+      <article class="card ${s.key === S.key ? 'em' : ''}">
+        <h3>${esc(s.title)}</h3><p class="small">${esc(s.blurb)}</p>
+        <button class="btn ${s.key === S.key ? 'ghost' : ''} sm" data-act="load" data-key="${s.key}" ${s.key === S.key ? 'style="border-color:currentColor;color:inherit"' : ''}>${s.key === S.key ? 'Loaded — continue' : 'Load this firm'}</button>
+      </article>`).join('');
+    const steps = [
+      ['Describe the business', 'Only fields a provider would publish as conditions.'],
+      ['State the cash event', 'What is due, what is expected, and when — not just “how much loan”.'],
+      ['Add invoices and flows', 'Type, edit or import a CSV. Data-quality flags explain each issue.'],
+      ['See the cash gap', 'Indicators with formulas, a 12-week forecast and buyer payment behaviour.'],
+      ['Compare options', 'Published rules, disclosed weights, total cost — and why others did not match.'],
+      ['Consent and refer', 'Choose exactly what is shared. The provider takes the decision.'],
+    ];
+    return `
+      <section class="grid2">
+        <div>
+          <h1>From a cash-flow gap to a clear, comparable set of financing routes</h1>
+          <p>CashFlow Bridge helps a small business organise its invoices, see when cash will run short, and compare working-capital options on a like-for-like basis before choosing to share data with one provider.</p>
+          <div class="btns"><a class="btn em" href="#business">Start with ${esc(S.st.profile.name || 'your business')}</a><a class="btn ghost" href="#options">Jump to options</a></div>
+        </div>
+        <div class="card pink">
+          <h3>What this prototype does not do</h3>
+          <p class="small" style="margin:0">It does not lend, approve, score creditworthiness, pull bank or GST data, or contact real providers. Every provider, firm and term shown is fictional. Referrals are simulated.</p>
+        </div>
+      </section>
+      <h2 style="margin-top:36px">Demo firms</h2>
+      <div class="grid3">${cards}</div>
+      <p class="tiny mut">Synthetic records created for testing. Choose “Blank business” in the header to enter your own figures.</p>
+      <h2 style="margin-top:32px">How it works</h2>
+      <ol class="grid3" style="list-style:none;padding:0;margin:0">${steps.map((s, i) => `<li class="card soft"><b class="chip em">${i + 1}</b><h3 style="margin-top:10px">${s[0]}</h3><p class="small" style="margin:0">${s[1]}</p></li>`).join('')}</ol>`;
+  };
+
+  R.business = () => {
+    const pc = profileCompleteness();
+    const docs = S.st.profile.docs || [];
+    return `
+      <h1>Business profile</h1>
+      <div class="grid2">
+        <div class="card"><div class="form">
+          ${field('profile.name', 'Business name', { full: true })}
+          ${field('profile.legalForm', 'Legal form', { options: ['Proprietorship', 'Partnership firm', 'LLP', 'Private limited company', 'Other'].map((x) => [x, x]) })}
+          ${field('profile.sector', 'Sector', { options: [['manufacturing', 'Manufacturing'], ['trading', 'Trading'], ['services', 'Services']] })}
+          ${field('profile.industry', 'Industry', { ph: 'e.g. Auto components' })}
+          ${field('profile.state', 'State', { options: STATES.map((x) => [x, x]) })}
+          ${field('profile.vintageYears', 'Years in operation', { type: 'number' })}
+          ${field('profile.turnoverL', 'Annual turnover (₹ lakh)', { type: 'number', hint: 'Approximate band is enough' })}
+          ${field('profile.udyam', 'Udyam registered?', { options: YN, kind: 'bool' })}
+          ${field('profile.womenLed', 'Women-led enterprise?', { options: YN, kind: 'bool', hint: 'Optional. Used only for programmes that publish this condition.' })}
+          ${field('profile.collateral', 'Collateral available?', { options: YN, kind: 'bool' })}
+          ${field('profile.bankCoverage', 'Bank statements you can share', { options: [['full', '6 months or more'], ['partial', 'Less than 6 months'], ['none', 'None right now']] })}
+          ${field('profile.accounting', 'How records are kept', { options: [['software', 'Accounting software'], ['spreadsheet', 'Spreadsheet'], ['paper', 'Paper / notebook']] })}
+          ${field('profile.openingCash', 'Cash and bank balance today (₹)', { type: 'number' })}
+          ${field('profile.inventoryDays', 'Inventory days', { type: 'number', hint: 'Optional, for cash conversion cycle' })}
+          ${field('profile.payableDays', 'Supplier credit days', { type: 'number', hint: 'Optional' })}
+          ${field('profile.contactName', 'Contact person')}
+          ${field('profile.contactPhone', 'Contact phone')}
+          <div class="full"><b class="small">Documents you have ready</b>
+            <div class="checks" style="margin-top:8px">${Object.entries(D.DOCS).map(([k, l]) => `<label class="ck"><input type="checkbox" data-doc="${k}" ${docs.indexOf(k) >= 0 ? 'checked' : ''}><span class="small">${esc(l)}</span></label>`).join('')}</div>
+          </div>
+        </div></div>
+        <aside class="stack-gap">
+          <div class="card"><h3>Profile ${pc}% complete</h3><div class="meter"><i style="width:${pc}%"></i></div>
+            <p class="small mut" style="margin-top:10px">Missing fields never count against you. Options that depend on them show “needs more information”, not “not eligible”.</p></div>
+          <div class="card soft"><h3>Why we ask</h3><p class="small" style="margin:0">Each field maps to a condition that providers publish (age, turnover, location, registration, collateral). Nothing here is shared until you consent to a specific referral.</p></div>
+          <a class="btn em" href="#need">Next: the cash need</a>
+        </aside>
+      </div>`;
+  };
+
+  R.need = () => {
+    const e = ev(); const f = e.forecast; const n = S.st.need;
+    return `
+      <h1>What is the cash need?</h1>
+      <div class="grid2">
+        <div class="card"><div class="form">
+          ${field('need.amount', 'Amount needed (₹)', { type: 'number' })}
+          ${field('need.purpose', 'What is it for?', { options: Object.entries(D.PURPOSES) })}
+          ${field('need.requiredDate', 'Needed by', { type: 'date' })}
+          ${field('need.tenorDays', 'For how many days?', { type: 'number', hint: 'Until you expect to repay' })}
+          ${field('need.expectedInflowDate', 'When do you expect the cash to come in?', { type: 'date' })}
+          ${field('need.repaymentSource', 'Repayment source', { ph: 'e.g. payment from buyer X' })}
+          ${field('need.currentFacilities', 'Existing facilities', { full: true, ph: 'e.g. none, overdraft, supplier credit' })}
+        </div></div>
+        <aside class="stack-gap">
+          <div class="card ${f.pattern === 'no_gap' ? 'em' : f.pattern === 'structural' ? 'pink' : ''}">
+            <h3>Borrow, wait or renegotiate?</h3>
+            <p class="small">${esc(f.advice)}</p>
+            ${f.sizing ? `<p class="small" style="margin:0"><b>Sizing:</b> ${esc(f.sizing)}</p>` : ''}
+          </div>
+          <div class="card soft small">
+            <b>Need summary</b><br>${n.amount ? lakh(+n.amount) : '—'} for ${esc(D.PURPOSES[n.purpose] || '—').toLowerCase()}, needed by ${fdate(n.requiredDate)} for ${esc(n.tenorDays || '—')} days. Cash expected ${fdate(n.expectedInflowDate)}.
+          </div>
+          <a class="btn em" href="#records">Next: records</a>
+        </aside>
+      </div>`;
+  };
+
+  R.records = () => {
+    const e = ev();
+    const flagsBy = {}; e.flags.forEach((f) => (flagsBy[f.invoiceId] = flagsBy[f.invoiceId] || []).push(f));
+    const asOf = E.dn(S.st.asOf);
+    const rows = S.st.invoices.map((i) => {
+      const fl = flagsBy[i.id] || [];
+      const out = E.outstandingAt(i, asOf);
+      const due = E.dn(i.dueDate);
+      const st = i.status === 'disputed' ? '<span class="chip risk">Disputed</span>' : out <= 0 ? '<span class="chip good">Paid</span>' : due !== null && due < asOf ? '<span class="chip pink">Overdue</span>' : '<span class="chip muted">Open</span>';
+      const sev = fl.some((x) => x.severity === 'error') ? 'risk' : fl.some((x) => x.severity === 'warning') ? 'watch' : 'muted';
+      return `<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.buyer)}</td><td class="num">${sdate(i.invoiceDate)}</td><td class="num">${sdate(i.dueDate)}</td><td class="r num">${inr(+i.gross)}</td><td class="r num">${out > 0 ? inr(out) : '—'}</td><td>${st} ${fl.length ? `<span class="chip ${sev}">${fl.length} flag${fl.length > 1 ? 's' : ''}</span>` : ''}</td><td><button class="btn ghost sm" data-act="editInv" data-id="${esc(i.id)}">Edit</button></td></tr>`;
+    }).join('');
+    const editor = S.editInv ? invEditor(S.st.invoices.find((x) => x.id === S.editInv)) : '';
+    const flags = e.flags.map((f) => `<li><span class="chip ${f.severity === 'error' ? 'risk' : f.severity === 'warning' ? 'watch' : 'muted'}">${f.severity}</span> <b>${esc(f.ref)}</b> — ${esc(f.message)}. <span class="mut">${esc(f.fix)}</span></li>`).join('');
+    const flows = S.st.flows.map((f) => `<tr>
+        <td><input class="inp" data-flow="${esc(f.id)}" data-f="label" value="${esc(f.label)}" aria-label="Label"></td>
+        <td><select class="inp" data-flow="${esc(f.id)}" data-f="direction" aria-label="Direction"><option value="in" ${f.direction === 'in' ? 'selected' : ''}>Cash in</option><option value="out" ${f.direction === 'out' ? 'selected' : ''}>Cash out</option></select></td>
+        <td><input class="inp" type="number" inputmode="decimal" data-flow="${esc(f.id)}" data-f="amount" value="${esc(f.amount)}" aria-label="Amount"></td>
+        <td><input class="inp" type="date" data-flow="${esc(f.id)}" data-f="date" value="${esc(f.date)}" aria-label="Date"></td>
+        <td><select class="inp" data-flow="${esc(f.id)}" data-f="recurring" aria-label="Repeats"><option value="once" ${f.recurring === 'once' ? 'selected' : ''}>Once</option><option value="weekly" ${f.recurring === 'weekly' ? 'selected' : ''}>Weekly</option><option value="monthly" ${f.recurring === 'monthly' ? 'selected' : ''}>Monthly</option></select></td>
+        <td><button class="btn ghost sm" data-act="delFlow" data-id="${esc(f.id)}" aria-label="Remove">Remove</button></td></tr>`).join('');
+    return `
+      <h1>Invoices and cash flows</h1>
+      <p class="mut">Records as of ${fdate(S.st.asOf)}. Indicators are calculated only from what is entered here — nothing is estimated for missing data.</p>
+      <section class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
+          <h2 style="margin:0">Invoices <span class="mut small">(${S.st.invoices.length})</span></h2>
+          <div class="btns" style="margin:0"><button class="btn sm" data-act="addInv">Add invoice</button><label class="btn ghost sm" style="cursor:pointer">Import CSV<input type="file" accept=".csv,text/csv" id="csvFile" hidden></label><button class="btn ghost sm" data-act="copyCsv">Copy as CSV</button></div>
+        </div>
+        ${editor}
+        ${S.st.invoices.length ? `<table class="stack" style="margin-top:12px"><thead><tr><th>Invoice</th><th>Buyer</th><th>Date</th><th>Due</th><th class="r">Value</th><th class="r">Outstanding</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="card soft" style="margin-top:12px"><b>No invoices yet.</b> <span class="small">That is fine for cash-sale businesses: add expected sales and payments under cash flows below, or use an assisted route. Invoice-based products will show as not available.</span></div>`}
+        <details style="margin-top:12px"><summary class="small">CSV format</summary><p class="tiny mut">Columns: ${E.CSV_COLS.join(', ')}. Dates as YYYY-MM-DD; buyerType is corporate, psu, govt or msme; status is accepted, unconfirmed or disputed.</p></details>
+      </section>
+      <section class="card ${e.flags.length ? '' : 'soft'}" style="margin-top:18px">
+        <h3>Data-quality checks</h3>
+        ${e.flags.length ? `<ul class="small" style="padding-left:18px;margin:0">${flags}</ul>` : '<p class="small" style="margin:0">No issues found in the entered invoices.</p>'}
+      </section>
+      <section class="card" style="margin-top:18px">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><h2 style="margin:0">Other cash flows</h2><button class="btn sm" data-act="addFlow">Add flow</button></div>
+        <p class="small mut">Payments made in the last 90 days feed the net-cash indicator; future items feed the 12-week forecast. Owner estimates should be labelled as such.</p>
+        <div class="scroll"><table class="stack"><thead><tr><th>Label</th><th>Direction</th><th>Amount (₹)</th><th>Date</th><th>Repeats</th><th></th></tr></thead><tbody>${flows || '<tr><td colspan="6" class="mut">No flows yet.</td></tr>'}</tbody></table></div>
+      </section>
+      <div class="btns"><a class="btn em" href="#cash">Next: cash view</a></div>`;
+  };
+
+  function invEditor(i) {
+    if (!i) return '';
+    const f = (k, l, t, extra = '') => `<label class="f">${l}<input data-inv="${esc(i.id)}" data-f="${k}" type="${t || 'text'}" ${t === 'number' ? 'inputmode="decimal"' : ''} value="${esc(i[k])}" ${extra}></label>`;
+    const s = (k, l, opts) => `<label class="f">${l}<select data-inv="${esc(i.id)}" data-f="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(i[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    return `<div class="card soft" style="margin-top:14px"><h3>Edit ${esc(i.number || 'new invoice')}</h3><div class="form">
+      ${f('number', 'Invoice number')}${f('buyer', 'Buyer')}
+      ${s('buyerType', 'Buyer type', [['corporate', 'Corporate'], ['psu', 'PSU'], ['govt', 'Government'], ['msme', 'MSME']])}
+      ${s('buyerOnTReDS', 'Buyer onboarded on TReDS?', [['true', 'Yes'], ['false', 'No / not sure']])}
+      ${f('invoiceDate', 'Invoice date', 'date')}${f('dueDate', 'Due date', 'date')}
+      ${f('gross', 'Gross value incl. GST (₹)', 'number')}${f('gst', 'GST amount (₹)', 'number')}
+      ${f('paidAmount', 'Amount received (₹)', 'number')}${f('paidDate', 'Date received', 'date')}
+      ${s('status', 'Buyer acceptance', [['accepted', 'Accepted by buyer'], ['unconfirmed', 'Not yet confirmed'], ['disputed', 'Disputed']])}
+    </div><div class="btns"><button class="btn sm" data-act="closeInv">Done</button><button class="btn ghost sm" data-act="delInv" data-id="${esc(i.id)}">Delete invoice</button></div></div>`;
+  }
+
+  const IND = [
+    ['dso', 'Days sales outstanding', 'Average receivables ÷ credit sales × 180 days', (v) => v + ' days'],
+    ['onTime', 'On-time collection', 'Invoices paid by due date ÷ invoices due × 100', (v, x) => v + '% <span class="tiny mut">(' + x.byValue + '% by value)</span>'],
+    ['overdueShare', 'Overdue share', 'Overdue receivables ÷ total outstanding × 100 (disputed shown separately)', (v) => v + '%'],
+    ['concentration', 'Top-buyer concentration', 'Largest buyer’s receivables ÷ total outstanding × 100', (v, x) => v + '% <span class="tiny mut">' + esc(x.detail.buyer) + '</span>'],
+    ['netCash', 'Net operating cash, 90 days', 'Collections + other receipts − operating payments, last 90 days', (v) => inr(v)],
+    ['ccc', 'Cash conversion cycle', 'Inventory days + receivable days − payable days', (v) => v + ' days'],
+  ];
+
+  R.cash = () => {
+    const e = ev(), f = e.forecast, i = e.indicators;
+    const tiles = IND.map(([k, label, formula, fmt]) => {
+      const x = i[k];
+      return `<div class="card"><div class="small mut">${label}</div><div class="num" style="font-size:28px;font-weight:800;margin:4px 0">${x.value === null ? '<span class="mut" style="font-size:18px">Insufficient data</span>' : fmt(x.value, x)}</div><div class="tiny mut">${esc(x.value === null ? x.note : formula)}</div></div>`;
+    }).join('');
+    const sf = f.shortfall, sp = f.shortfallPessimistic;
+    const alert = sf
+      ? `<div class="card pink"><h3>Shortfall alert: ${lakh(sf.peak)} expected by week of ${fdate(sf.peakWeek)}</h3><p class="small" style="margin:0">Cash first goes negative in the week from ${fdate(sf.from)}. If buyers pay as late as their worst history, the gap could reach ${lakh(sp.peak)}. ${esc(f.advice)}</p></div>`
+      : sp ? `<div class="card pink"><h3>Watch: shortfall only if buyers pay late</h3><p class="small" style="margin:0">${esc(f.advice)}</p></div>`
+      : `<div class="card em"><h3>No shortfall in the next ${f.horizonWeeks} weeks</h3><p class="small" style="margin:0">${esc(f.advice)}</p></div>`;
+    const rec = f.receipts.map((r) => `<tr><td>${esc(r.ref)}</td><td>${esc(r.buyer)}</td><td class="r num">${inr(r.amount)}</td><td class="num">${sdate(r.optimistic)}</td><td class="num"><b>${sdate(r.expected)}</b></td><td class="num">${sdate(r.pessimistic)}</td><td class="tiny mut">${esc(r.basis)}</td></tr>`).join('');
+    const buyers = e.buyers.map((b) => `<tr><td><b>${esc(b.buyer)}</b><div class="tiny mut">${esc(b.buyerType || '')}${b.onTReDS ? ' · on TReDS' : ''}</div></td><td class="r num">${b.paidCount}</td><td class="r num">${b.avgDelay === null ? '—' : (b.avgDelay > 0 ? '+' : '') + b.avgDelay + ' d'}</td><td class="r num">${b.onTimeRate === null ? '—' : b.onTimeRate + '%'}</td><td class="r num">${inr(b.outstanding)}</td><td><span class="chip ${b.tone}">${esc(b.band)}</span></td></tr>`).join('');
+    return `
+      <h1>Cash view</h1>
+      <p class="mut">Calculated from ${i.coverage.invoices} invoice${i.coverage.invoices === 1 ? '' : 's'} and ${S.st.flows.length} cash-flow item${S.st.flows.length === 1 ? '' : 's'} entered. Bank data: ${esc(i.coverage.bank)}. User expectations are kept separate from paid history.</p>
+      ${e.cautions.length ? `<div class="card soft" style="margin-bottom:18px"><b>Read with care</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${e.cautions.map((c) => `<li>${esc(c.text)}</li>`).join('')}</ul></div>` : ''}
+      <div class="grid3">${tiles}</div>
+      <h2 style="margin-top:34px">12-week cash forecast <span class="chip em">Extension</span></h2>
+      ${alert}
+      <div class="card" style="margin-top:14px">
+        <div class="fig" id="fig" style="position:relative;min-height:320px"><svg id="chart" role="img" aria-label="Weekly cash balance forecast" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+        <p class="tiny mut" style="margin:8px 0 0">Line: expected balance (due date + each buyer’s average delay). Band: on-time to worst-history timing. Opening balance ${inr(f.opening)}. Disputed or undated invoices are not counted${f.notCounted.length ? ' (' + f.notCounted.map((n) => esc(n.ref)).join(', ') + ')' : ''}.</p>
+      </div>
+      ${rec ? `<details class="card" style="margin-top:14px"><summary><b>Expected receipt dates</b></summary><div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Invoice</th><th>Buyer</th><th class="r">Amount</th><th>On time</th><th>Expected</th><th>Late case</th><th>Basis</th></tr></thead><tbody>${rec}</tbody></table></div></details>` : ''}
+      <h2 style="margin-top:34px">Buyer payment behaviour <span class="chip em">Extension</span></h2>
+      <p class="small mut">Descriptive summary of your own records. It is not a credit rating of the buyer and is never used to rank financing options.</p>
+      ${buyers ? `<div class="card"><table class="stack"><thead><tr><th>Buyer</th><th class="r">Paid invoices</th><th class="r">Avg days late</th><th class="r">On time</th><th class="r">Outstanding</th><th>Pattern</th></tr></thead><tbody>${buyers}</tbody></table></div>` : '<div class="card soft small">No invoices yet, so there is no buyer history to summarise.</div>'}
+      <div class="btns"><a class="btn em" href="#options">Next: compare options</a></div>`;
+  };
+
+  function drawChart() {
+    const s = $('#chart'); if (!s) return;
+    const f = ev().forecast; const W = s.clientWidth, H = s.clientHeight;
+    if (!W || !H) return;
+    const narrow = W < 520;
+    const pad = { l: narrow ? 52 : 70, r: 14, t: 16, b: 34 };
+    const vals = f.weeks.flatMap((w) => [w.balanceExpected, w.balanceOptimistic, w.balancePessimistic]).concat([0, f.opening]);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const span = hi - lo || 1; lo -= span * 0.08; hi += span * 0.08;
+    const n = f.weeks.length;
+    const x = (k) => pad.l + (k / n) * (W - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
+    const pts = (key) => [[0, f.opening]].concat(f.weeks.map((w, k) => [k + 1, w[key]]));
+    const line = (key) => pts(key).map(([k, v], j) => (j ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+    const band = pts('balanceOptimistic').map(([k, v]) => x(k).toFixed(1) + ',' + y(v).toFixed(1)).concat(pts('balancePessimistic').reverse().map(([k, v]) => x(k).toFixed(1) + ',' + y(v).toFixed(1))).join(' ');
+    const ticks = [hi - (hi - lo) * 0.08, 0, lo + (hi - lo) * 0.08].filter((v, k, a) => k === 1 || Math.abs(v) > (hi - lo) * 0.12);
+    const css = getComputedStyle(document.documentElement);
+    const em = css.getPropertyValue('--em').trim() || '#00a86b';
+    let out = `<rect x="${pad.l}" y="${y(0)}" width="${W - pad.l - pad.r}" height="${Math.max(0, H - pad.b - y(0))}" fill="var(--pink)" opacity=".55"/>`;
+    out += ticks.map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v === 0 ? 'stroke-width="1.5" stroke="var(--mut)"' : ''}/><text x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v === 0 ? '₹0' : (v / 1e5).toFixed(1) + ' L'}</text>`).join('');
+    out += `<polygon points="${band}" fill="${em}" opacity=".16"/>`;
+    out += `<path d="${line('balanceExpected')}" fill="none" stroke="var(--em)" stroke-width="3" stroke-linejoin="round"/>`;
+    out += pts('balanceExpected').map(([k, v]) => `<circle cx="${x(k)}" cy="${y(v)}" r="${narrow ? 3 : 4}" fill="${v < 0 ? 'var(--bad)' : 'var(--em)'}"/>`).join('');
+    const every = narrow ? 4 : 2;
+    out += f.weeks.map((w, k) => ((k + 1) % every === 0 || k === 0) ? `<text x="${x(k + 1)}" y="${H - 10}" text-anchor="${k === n - 1 ? 'end' : 'middle'}" font-size="12" fill="var(--mut)">${sdate(w.end)}</text>` : '').join('');
+    s.innerHTML = out;
+  }
+  const ro = new ResizeObserver(() => { if (view() === 'cash') drawChart(); });
+
+  function offerCard(r, rank) {
+    const o = r.offer, c = r.cost;
+    const subs = r.subscores ? Object.entries(E.WEIGHTS).map(([k, w]) => {
+      const nm = { amountTenor: 'Amount & tenure', repayment: 'Repayment fit', cost: 'Total cost', eligibility: 'Documents', time: 'Timing' }[k];
+      return `<div style="display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center" title="${esc(r.reasons[k])}"><span class="tiny">${nm} <span class="mut">${Math.round(w * 100)}%</span></span><div class="meter"><i style="width:${Math.round(r.subscores[k] * 100)}%"></i></div><span class="tiny num" style="text-align:right">${Math.round(r.subscores[k] * 100)}</span></div>`;
+    }).join('') : '';
+    const costRow = c && r.state !== 'not_matched' ? `
+      <table style="margin-top:10px"><tbody>
+        <tr><td>Amount financed</td><td class="r num">${inr(c.financed)}</td></tr>
+        <tr><td>Interest / discount</td><td class="r num">${inr(c.interest)}${c.high ? ' – ' + inr(c.high.interest) : ''}</td></tr>
+        <tr><td>Processing fee <span class="tiny mut">(+ ${inr(c.feeTax)} GST)</span></td><td class="r num">${inr(c.fee)}</td></tr>
+        <tr><td><b>Total cost</b> <span class="tiny mut">excl. taxes</span></td><td class="r num"><b>${inr(c.totalCost)}${c.high ? ' – ' + inr(c.high.totalCost) : ''}</b></td></tr>
+        <tr><td>Cash you receive</td><td class="r num">${inr(c.cashReceived)}</td></tr>
+        <tr><td>Simple annualised cost <span class="tiny mut">(not the lender’s APR)</span></td><td class="r num">${c.annualisedCost.toFixed(1)}%${c.high ? ' – ' + c.high.annualisedCost.toFixed(1) + '%' : ''}</td></tr>
+        <tr><td>Tenor · repayment</td><td class="r num">${c.tenorDays} d · ${c.repayment === 'monthly' ? 'monthly EMI' : c.repayment === 'self_liquidating' ? 'paid by buyer' : 'single payment'}</td></tr>
+      </tbody></table>` : '';
+    const sched = c && r.state !== 'not_matched' && c.schedule.length ? `<details style="margin-top:8px"><summary class="small">Repayment schedule</summary><table class="small" style="margin-top:6px"><tbody>${c.schedule.map((s) => `<tr><td>${s.ref ? esc(s.ref) + ' · ' + esc(s.buyer) : 'Payment ' + s.n}</td><td class="num">${s.date ? fdate(s.date) : 'Day ' + s.dayOffset}</td><td class="r num">${inr(s.payment)}</td></tr>`).join('')}</tbody></table></details>` : '';
+    const checks = r.checks.map((k) => `<li>${k.pass === true ? '✓' : k.pass === false ? '✕' : '?'} <b>${esc(k.label)}:</b> ${esc(k.detail)}</li>`).join('');
+    const canRefer = r.state === 'matched';
+    return `<article class="card" style="border-color:${r.state === 'matched' ? 'var(--em)' : 'var(--line)'};border-width:2px">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="tiny mut">${rank ? '#' + rank + ' by disclosed fit · ' : ''}${esc(TYPE_LABEL[o.type])} · fictional</div><h3 style="margin:2px 0">${esc(o.product)}</h3><div class="small">${esc(o.provider)}</div></div>
+        ${r.fit !== undefined ? `<div style="text-align:right"><div class="num" style="font-size:32px;font-weight:800;line-height:1">${Math.round(r.fit)}</div><div class="tiny mut">fit / 100</div></div>` : `<span class="chip ${r.state === 'expired' ? 'muted' : 'pink'}">${STATE_LABEL[r.state]}</span>`}
+      </div>
+      ${subs ? `<div style="display:grid;gap:5px;margin-top:12px">${subs}</div>` : ''}
+      ${costRow}${sched}
+      ${o.routeNote ? `<p class="tiny" style="margin-top:10px">${esc(o.routeNote)}</p>` : ''}
+      <details style="margin-top:8px" ${r.state !== 'matched' ? 'open' : ''}><summary class="small">Why this result</summary><ul class="small" style="padding-left:18px;margin:6px 0">${checks}${r.missingDocs && r.missingDocs.length ? `<li>? <b>Documents still to collect:</b> ${esc(r.missingDocs.map((d) => D.DOCS[d]).join(', '))}</li>` : ''}</ul>
+        ${r.state === 'needs_info' ? '<p class="tiny">This is not a judgement on your business. Add the missing information, or ask for the assisted route (an accountant or our support team helps collect documents).</p>' : ''}</details>
+      <p class="tiny mut" style="margin:8px 0 0">Terms dated ${fdate(o.termsDate)}, valid to ${fdate(o.validUntil)} · Penal charges: ${esc(o.penal)} · KFS: issued by the provider before signing · <b>How we are paid:</b> ${esc(o.paysPlatform)}</p>
+      ${r.state === 'matched' || r.state === 'needs_info' ? `<div class="btns">${canRefer ? `<button class="btn em sm" data-act="consent" data-id="${o.id}">Continue to consent</button>` : '<a class="btn sm" href="#business">Add missing information</a>'}<label class="ck" style="min-height:36px;padding:6px 10px"><input type="checkbox" data-cmp="${o.id}" ${S.compare.indexOf(o.id) >= 0 ? 'checked' : ''}><span class="small">Compare</span></label></div>` : ''}
+    </article>`;
+  }
+
+  R.options = () => {
+    const e = ev();
+    const live = E.sortResults(e.results.filter((r) => r.state === 'matched'), S.sort);
+    const sponsored = e.results.filter((r) => r.offer.sponsored && (r.state === 'matched' || r.state === 'needs_info'));
+    const info = e.results.filter((r) => r.state === 'needs_info');
+    const nm = e.results.filter((r) => r.state === 'not_matched');
+    const ex = e.results.filter((r) => r.state === 'expired');
+    const cmp = e.results.filter((r) => S.compare.indexOf(r.offer.id) >= 0 && r.cost);
+    const cmpTable = cmp.length >= 2 ? `<section class="card soft" style="margin-bottom:18px"><h3>Side-by-side</h3><div class="scroll"><table><thead><tr><th></th>${cmp.map((r) => `<th>${esc(r.offer.provider)}</th>`).join('')}</tr></thead><tbody>
+      ${[['Product', (r) => esc(TYPE_LABEL[r.offer.type])], ['Financed', (r) => inr(r.cost.financed)], ['Total cost', (r) => inr(r.cost.totalCost)], ['Cash received', (r) => inr(r.cost.cashReceived)], ['Annualised cost', (r) => r.cost.annualisedCost.toFixed(1) + '%'], ['Tenor', (r) => r.cost.tenorDays + ' d'], ['Turnaround', (r) => r.offer.turnaroundDays + ' d'], ['Fit', (r) => (r.fit !== undefined ? Math.round(r.fit) : '—')], ['Collateral', (r) => (r.offer.collateral ? 'Required' : 'No')]].map(([l, fn]) => `<tr><th>${l}</th>${cmp.map((r) => `<td class="num">${fn(r)}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div></section>` : '';
+    return `
+      <h1>Financing options</h1>
+      <p>${live.length} of ${e.results.length} catalogue entries match ${esc(S.st.profile.name || 'this business')}'s need of ${lakh(+S.st.need.amount)}. ${info.length} need more information, ${nm.length} do not match, ${ex.length} ${ex.length === 1 ? 'has' : 'have'} out-of-date terms.</p>
+      <div class="card soft small" style="margin-bottom:18px">
+        <b>How ranking works.</b> Hard filters first remove options whose published conditions you do not meet. Remaining options are ordered by a disclosed fit score: amount & tenure 25%, repayment alignment 25%, total cost 20%, documents 20%, timing 10%. Weights are a design hypothesis, not calibrated on lender outcomes. Payment to CashFlow Bridge is never an input. Rules ${esc(e.ruleVersion)} · ${esc(e.catalogueVersion)} dated ${fdate(e.catalogueDate)}.
+        <div class="btns" role="group" aria-label="Sort by">${[['fit', 'Fit score'], ['cost', 'Lowest cost'], ['time', 'Fastest']].map(([k, l]) => `<button class="btn sm ${S.sort === k ? '' : 'ghost'}" data-act="sort" data-k="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</div>
+      </div>
+      ${cmpTable}
+      ${!S.st.need.amount ? '<div class="card pink">Enter the amount and purpose on the Need step to see options.</div>' : ''}
+      <div class="stack-gap">${live.map((r, k) => offerCard(r, S.sort === 'fit' ? k + 1 : 0)).join('') || '<div class="card soft">No option matches all published conditions yet. See below for what is missing.</div>'}</div>
+      ${sponsored.length ? `<h2 style="margin-top:32px">Sponsored <span class="chip pink">Paid placement</span></h2><p class="small mut">Shown separately because the provider pays for visibility. Sponsored status does not change any fit score or position above.</p><div class="stack-gap">${sponsored.map((r) => `<div class="card soft small"><b>${esc(r.offer.product)}</b> — ${esc(r.offer.provider)} · ${STATE_LABEL[r.state]} · fit ${r.fit !== undefined ? Math.round(r.fit) : '—'}</div>`).join('')}</div>` : ''}
+      ${info.length ? `<h2 style="margin-top:32px">Needs more information</h2><div class="stack-gap">${info.map((r) => offerCard(r)).join('')}</div>` : ''}
+      ${nm.length ? `<h2 style="margin-top:32px">Not matched</h2><p class="small mut">Shown so you can see the whole catalogue, as required for multi-lender displays.</p><div class="stack-gap">${nm.map((r) => offerCard(r)).join('')}</div>` : ''}
+      ${ex.length ? `<h2 style="margin-top:32px">Out-of-date terms</h2><div class="stack-gap">${ex.map((r) => offerCard(r)).join('')}</div>` : ''}`;
+  };
+
+  R.consent = () => {
+    const e = ev();
+    const r = S.consentFor && e.results.find((x) => x.offer.id === S.consentFor);
+    if (!r) return `<h1>Consent and referral</h1><div class="card soft"><p>Choose an option on the <a href="#options">Options</a> step first.</p></div>`;
+    const o = r.offer;
+    const all = o.requiredFields.concat(o.optionalFields || []);
+    const items = all.map((k) => {
+      const req = o.requiredFields.indexOf(k) >= 0;
+      return `<label class="ck ${req ? 'req' : ''}"><input type="checkbox" data-cf="${k}" ${S.consentFields.indexOf(k) >= 0 ? 'checked' : ''}><span><b class="small">${esc(E.FIELD_CATALOG[k].label)}</b> ${req ? '<span class="chip em">Needed</span>' : '<span class="chip muted">Optional</span>'}<br><span class="tiny mut">${esc(E.FIELD_CATALOG[k].why)}</span></span></label>`;
+    }).join('');
+    const never = Object.keys(E.FIELD_CATALOG).filter((k) => all.indexOf(k) < 0).map((k) => E.FIELD_CATALOG[k].label);
+    return `
+      <h1>Consent and referral</h1>
+      <div class="grid2">
+        <div class="stack-gap">
+          <div class="card"><div class="tiny mut">${esc(TYPE_LABEL[o.type])} · fictional</div><h2 style="margin:2px 0">${esc(o.product)}</h2><p class="small" style="margin:0">${esc(o.provider)} · fit ${Math.round(r.fit)} · total cost ${inr(r.cost.totalCost)}</p></div>
+          <div class="card"><h3>What will be shared</h3><p class="small mut">Untick anything optional. If you untick something the provider needs, we will tell you before anything is sent.</p><div class="checks">${items}</div>
+            ${never.length ? `<p class="tiny mut" style="margin-top:12px">Never shared with this provider: ${esc(never.join('; '))}.</p>` : ''}</div>
+        </div>
+        <aside class="stack-gap">
+          <div class="card soft small">
+            <p><b>Recipient:</b> ${esc(o.provider)}</p>
+            <p><b>Purpose:</b> so the provider can assess this request. The provider verifies your business and invoices and makes every credit decision.</p>
+            <p><b>Retention:</b> 90 days, then deleted unless you apply with the provider.</p>
+            <p><b>Withdraw:</b> any time from the Referrals step.</p>
+            <p style="margin:0"><b>How we are paid:</b> ${esc(o.paysPlatform)}.</p>
+          </div>
+          <label class="ck" style="border-color:var(--em)"><input type="checkbox" id="ack" ${S.ack ? 'checked' : ''}><span class="small">I understand this is a referral, not an application or an approval. Only ${esc(o.provider)} can decide, and its final terms may differ.</span></label>
+          <button class="btn em" data-act="refer" ${S.ack ? '' : 'disabled'}>Give consent and send referral</button>
+          <a class="btn ghost" href="#options">Back to options</a>
+        </aside>
+      </div>`;
+  };
+
+  R.referrals = () => {
+    const list = S.referrals.slice().reverse().map((x) => `
+      <article class="card" style="border-color:${x.status === 'consent_withdrawn' ? 'var(--line)' : 'var(--em)'};border-width:2px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="tiny mut">${esc(x.ref)} · consent ${esc(x.consent.id)}</div><h3 style="margin:2px 0">${esc(x.product)}</h3><div class="small">${esc(x.provider)}</div></div><span class="chip ${x.status === 'consent_withdrawn' ? 'muted' : 'em'}">${esc(E.STATUS[x.status])}</span></div>
+        <ol class="small" style="padding-left:18px;margin:10px 0">${x.history.map((h) => `<li>${esc(h.label)} <span class="mut">· ${esc(h.at.replace('T', ' ').slice(0, 16))} UTC</span></li>`).join('')}</ol>
+        <details><summary class="small">Shared fields (${x.shared.length})</summary><table class="small" style="margin-top:6px"><tbody>${x.shared.map((s) => `<tr><td>${esc(s.label)}</td><td>${esc(s.value)}</td></tr>`).join('')}</tbody></table><p class="tiny mut">Not shared: ${esc(x.notShared.join('; '))}</p></details>
+        <p class="tiny mut" style="margin:8px 0 0">Rules ${esc(x.consent.ruleVersion)} · ${esc(x.consent.catalogueVersion)} · terms dated ${fdate(x.consent.termsDate)} · ${esc(x.platformCompensation)}</p>
+        ${x.status !== 'consent_withdrawn' ? `<div class="btns"><button class="btn ghost sm" data-act="withdraw" data-ref="${esc(x.ref)}">Withdraw consent</button></div>` : ''}
+      </article>`).join('');
+    const audit = S.audit.slice(-40).reverse().map((a) => `<tr><td class="num">${esc(a.at.replace('T', ' ').slice(0, 19))}</td><td>${esc(a.event)}</td><td>${esc(a.detail)}</td></tr>`).join('');
+    return `
+      <h1>Referrals and audit trail</h1>
+      <p class="mut">Status updates would come only from a provider’s supported status feed. In this prototype they stop at “awaiting provider acknowledgement”.${BACKEND ? ' <b>Backend mode:</b> records are also saved by the API.' : ''}</p>
+      <div class="stack-gap">${list || '<div class="card soft">No referrals yet. Pick a matched option and give consent to create one.</div>'}</div>
+      <h2 style="margin-top:32px">Audit log</h2>
+      <div class="btns" style="margin-top:0"><button class="btn ghost sm" data-act="copyAudit">Copy log as JSON</button><button class="btn ghost sm" data-act="reset">Reset demo</button></div>
+      <div class="card" style="margin-top:12px"><div class="scroll"><table class="stack"><thead><tr><th>Time (UTC)</th><th>Event</th><th>Detail</th></tr></thead><tbody>${audit}</tbody></table></div></div>`;
+  };
+
+  R.method = () => `
+    <h1>Method, scope and limits</h1>
+    <div class="grid2"><div class="stack-gap">
+      <div class="card"><h3>What the prototype demonstrates</h3><ul class="small" style="padding-left:18px">
+        <li>Structured business and need intake that starts from the cash event.</li>
+        <li>Invoice entry, CSV import and data-quality flags (duplicates, missing or inconsistent dates, off-slab GST, overpayment, disputes).</li>
+        <li>Six working-capital indicators with formulas shown, and “insufficient data” instead of guesses.</li>
+        <li>Two-stage matching: published hard filters, then a disclosed, versioned fit score.</li>
+        <li>Like-for-like cost: interest or discount, fees, GST on fees, cash received, simple annualised cost, schedule.</li>
+        <li>Purpose-specific consent, minimum sharing, a simulated referral, withdrawal and an audit log.</li>
+        <li><b>Extension 1:</b> 12-week cash-gap forecast with on-time / expected / late bands and a shortfall alert.</li>
+        <li><b>Extension 2:</b> buyer payment behaviour summary drawn only from the user’s own records.</li></ul></div>
+      <div class="card"><h3>Formulas</h3><ul class="small" style="padding-left:18px">${IND.map((x) => `<li><b>${x[1]}:</b> ${esc(x[2])}</li>`).join('')}
+        <li><b>Loan interest (single payment):</b> principal × annual rate × days ÷ 365</li><li><b>EMI:</b> P·i ÷ (1 − (1+i)<sup>−n</sup>), i = annual rate ÷ 12</li>
+        <li><b>Invoice discount:</b> amount financed × rate × days to due ÷ 365, per invoice</li><li><b>Simple annualised cost:</b> (interest + fees) ÷ amount financed × 365 ÷ tenor. Not the lender’s APR under its KFS.</li></ul></div>
+    </div><aside class="stack-gap">
+      <div class="card pink small"><b>Limits.</b> Synthetic data only. No live Account Aggregator, GST, TReDS, ULI or OCEN connection. No user testing has been run yet; acceptance targets in the report are targets, not results. Weights are uncalibrated. Regulatory role (LSP, DLA or software provider) must be confirmed with counsel before any live use.</div>
+      <div class="card soft small"><b>Versions</b><br>Engine ${esc(E.RULE_VERSION)} (${esc(E.RULE_DATE)})<br>${esc(D.catalogue.version)} dated ${fdate(D.catalogue.date)}<br>Demo date fixed at ${fdate(S.st.asOf)} so results are reproducible.</div>
+      <div class="card soft small"><b>Group B03</b> · Fintech & the Platform Economy · SBM NMIMS · 2026–27</div>
+    </aside></div>`;
+
+  /* ---------------- events ---------------- */
+  const main = $('#main');
+  main.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.bind) {
+      const kind = t.dataset.kind;
+      let v = t.value;
+      if (kind === 'number') v = v === '' ? '' : +v;
+      if (kind === 'bool') v = v === '' ? '' : v === 'true';
+      set(t.dataset.bind, v); log('field_changed', t.dataset.bind); render(); return;
+    }
+    if (t.dataset.doc) {
+      const d = S.st.profile.docs = S.st.profile.docs || [];
+      const k = t.dataset.doc; const i = d.indexOf(k);
+      if (t.checked && i < 0) d.push(k); if (!t.checked && i >= 0) d.splice(i, 1);
+      log('documents_updated', k + (t.checked ? ' added' : ' removed')); render(); return;
+    }
+    if (t.dataset.inv) {
+      const inv = S.st.invoices.find((x) => x.id === t.dataset.inv); const f = t.dataset.f;
+      let v = t.value;
+      if (['gross', 'gst', 'paidAmount'].indexOf(f) >= 0) v = v === '' ? '' : +v;
+      if (f === 'buyerOnTReDS') v = v === 'true';
+      inv[f] = v; log('invoice_edited', (inv.number || inv.id) + ' · ' + f); render(); return;
+    }
+    if (t.dataset.flow) {
+      const fl = S.st.flows.find((x) => x.id === t.dataset.flow); const f = t.dataset.f;
+      fl[f] = f === 'amount' ? (t.value === '' ? '' : +t.value) : t.value; log('flow_edited', fl.label + ' · ' + f); render(); return;
+    }
+    if (t.dataset.cmp) {
+      const k = t.dataset.cmp, i = S.compare.indexOf(k);
+      if (t.checked && i < 0) S.compare.push(k); if (!t.checked && i >= 0) S.compare.splice(i, 1);
+      if (S.compare.length > 3) { S.compare.shift(); toast('Comparing up to three options.'); }
+      render(); return;
+    }
+    if (t.dataset.cf) {
+      const k = t.dataset.cf, i = S.consentFields.indexOf(k);
+      if (t.checked && i < 0) S.consentFields.push(k); if (!t.checked && i >= 0) S.consentFields.splice(i, 1);
+      return;
+    }
+    if (t.id === 'ack') { S.ack = t.checked; render(); return; }
+    if (t.id === 'csvFile' && t.files[0]) {
+      const rd = new FileReader();
+      rd.onload = () => {
+        const res = E.parseCSV(String(rd.result));
+        if (res.errors.length) { toast(res.errors.join('; ')); return; }
+        const stamp = Date.now();
+        res.invoices.forEach((x, k) => (x.id = 'imp-' + stamp + '-' + k));
+        S.st.invoices = S.st.invoices.concat(res.invoices);
+        log('csv_imported', res.invoices.length + ' invoices'); toast('Imported ' + res.invoices.length + ' invoices. Check the data-quality flags.'); render();
+      };
+      rd.readAsText(t.files[0]);
+    }
+  });
+
+  main.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const a = b.dataset.act;
+    if (a === 'load') { if (b.dataset.key !== S.key) loadScenario(b.dataset.key); location.hash = 'business'; render(); }
+    if (a === 'addInv') { const id = 'n' + Date.now(); S.st.invoices.push({ id, number: '', buyer: '', buyerType: 'corporate', buyerOnTReDS: false, invoiceDate: S.st.asOf, dueDate: '', gross: '', gst: '', paidAmount: '', paidDate: '', status: 'accepted' }); S.editInv = id; log('invoice_added', id); render(); }
+    if (a === 'editInv') { S.editInv = b.dataset.id; render(); }
+    if (a === 'closeInv') { S.editInv = null; render(); }
+    if (a === 'delInv') { const i = S.st.invoices.findIndex((x) => x.id === b.dataset.id); const n = S.st.invoices[i]; S.st.invoices.splice(i, 1); S.editInv = null; log('invoice_deleted', n.number || n.id); render(); }
+    if (a === 'addFlow') { S.st.flows.push({ id: 'fl' + Date.now(), label: 'New item', direction: 'out', amount: '', date: S.st.asOf, recurring: 'once' }); log('flow_added', ''); render(); }
+    if (a === 'delFlow') { S.st.flows = S.st.flows.filter((x) => x.id !== b.dataset.id); log('flow_deleted', b.dataset.id); render(); }
+    if (a === 'copyCsv') copy(E.toCSV(S.st.invoices), 'Invoices copied as CSV.');
+    if (a === 'sort') { S.sort = b.dataset.k; log('sorted', S.sort); render(); }
+    if (a === 'consent') {
+      const o = D.catalogue.offers.find((x) => x.id === b.dataset.id);
+      S.consentFor = o.id; S.consentFields = o.requiredFields.slice(); S.ack = false;
+      log('consent_screen_opened', o.provider); location.hash = 'consent'; render();
+    }
+    if (a === 'refer') {
+      try {
+        const ref = E.createReferral(S.st, ev(), S.consentFor, S.consentFields, new Date().toISOString(), S.seq++);
+        S.referrals.push(ref); log('consent_given', ref.consent.id + ' → ' + ref.provider + ' · fields: ' + ref.shared.map((s) => s.field).join(', '));
+        log('referral_created', ref.ref + ' (simulated)');
+        if (BACKEND) fetch('api/referrals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ref) }).then((r) => r.ok && toast('Saved to backend: ' + ref.ref)).catch(() => toast('Backend not reachable — kept in this browser.'));
+        S.consentFor = null; S.ack = false; location.hash = 'referrals'; render(); toast('Referral ' + ref.ref + ' created. The provider decides from here.');
+      } catch (err) { toast(err.message); }
+    }
+    if (a === 'withdraw') {
+      const i = S.referrals.findIndex((x) => x.ref === b.dataset.ref);
+      S.referrals[i] = E.withdrawConsent(S.referrals[i]); log('consent_withdrawn', b.dataset.ref);
+      if (BACKEND) fetch('api/referrals/' + encodeURIComponent(b.dataset.ref) + '/withdraw', { method: 'POST' }).catch(() => {});
+      render(); toast('Consent withdrawn. The provider is asked to delete shared data.');
+    }
+    if (a === 'copyAudit') copy(JSON.stringify({ audit: S.audit, referrals: S.referrals }, null, 2), 'Audit log copied.');
+    if (a === 'reset') { S.referrals = []; S.audit = []; S.seq = 1; loadScenario('firm-a'); location.hash = 'start'; render(); toast('Demo reset.'); }
+  });
+
+  function copy(text, ok) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(ok), () => toast('Copy was blocked by the browser.'));
+    else toast('Copy is not available here.');
+  }
+
+  $('#firmSel').addEventListener('change', (e) => { loadScenario(e.target.value); render(); toast('Loaded ' + (S.st.profile.name || 'a blank business')); });
+  window.addEventListener('hashchange', () => { render(); main.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+
+  if (!restore()) loadScenario('firm-a');
+  render();
+  ro.observe(main);
+}
+
+</script>
+</body>
+</html>

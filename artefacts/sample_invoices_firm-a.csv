@@ -1,0 +1,12 @@
+number,buyer,buyerType,buyerOnTReDS,invoiceDate,dueDate,gross,gst,paidAmount,paidDate,status
+INV-2541,Vardhaman Auto Components Ltd,corporate,true,2026-06-15,2026-08-14,590000,90000,590000,2026-08-26,accepted
+INV-2549,Konkan Fabricators,msme,false,2026-06-28,2026-08-27,118000,18000,118000,2026-09-25,accepted
+INV-2556,Vardhaman Auto Components Ltd,corporate,true,2026-07-14,2026-09-12,649000,99000,649000,2026-09-22,accepted
+INV-2560,Deccan Pumps Pvt Ltd,corporate,false,2026-07-25,2026-09-23,236000,36000,236000,2026-09-22,accepted
+INV-2569,Vardhaman Auto Components Ltd,corporate,true,2026-08-12,2026-10-11,708000,108000,708000,2026-10-25,accepted
+INV-2574,Konkan Fabricators,msme,false,2026-08-20,2026-10-19,117000,17000,117000,2026-11-12,accepted
+INV-2583,Vardhaman Auto Components Ltd,corporate,true,2026-09-10,2026-11-09,531000,81000,531000,2026-11-20,accepted
+INV-2588,Deccan Pumps Pvt Ltd,corporate,false,2026-09-20,2026-11-19,177000,27000,177000,2026-11-18,accepted
+INV-2597,Konkan Fabricators,msme,false,2026-09-15,2026-11-14,236000,36000,,,accepted
+INV-2611,Vardhaman Auto Components Ltd,corporate,true,2026-10-20,2026-12-19,708000,108000,,,accepted
+INV-2618,Deccan Pumps Pvt Ltd,corporate,false,2026-11-10,2027-01-09,236000,36000,,,accepted

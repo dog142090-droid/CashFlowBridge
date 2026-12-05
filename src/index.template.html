@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-IN" data-backend="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CashFlow Bridge prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*__STYLES__*/
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="brand" href="#start" aria-label="CashFlow Bridge home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="currentColor" opacity=".18"/><path d="M6 27c5 0 6-12 14-12s9 12 14 12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M6 31h28" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="15" r="3" fill="currentColor"/></svg>
+    CashFlow Bridge
+  </a>
+  <label class="firm"><span>Demo firm</span><select id="firmSel" aria-label="Choose demo firm"></select></label>
+</div></header>
+<div class="strip" role="note"><div><b>Prototype with synthetic data.</b> CashFlow Bridge is not a lender. A match is not an approval — only the provider decides, after its own checks.</div></div>
+<div class="tabs"><nav id="tabs" aria-label="Steps"></nav></div>
+<main id="main" tabindex="-1"><p class="mut">Loading prototype…</p></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__DATA__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{
+  "ruleVersion": "rules-1.0.0",
+  "ran": "2026-12-04T09:41:00.919Z",
+  "passed": 26,
+  "failed": 0,
+  "results": [
+    {
+      "id": "TC-01",
+      "name": "Report §2.2 worked example: ₹8 L, 90 days, 18% simple, 1% fee",
+      "ok": true
+    },
+    {
+      "id": "TC-02",
+      "name": "EMI schedule sums to principal and balance ends at zero",
+      "ok": true
+    },
+    {
+      "id": "TC-03",
+      "name": "DSO hand-calculated on a two-invoice set",
+      "ok": true
+    },
+    {
+      "id": "TC-04",
+      "name": "Firm A: largest buyer = 60% of receivables, flagged as caution",
+      "ok": true
+    },
+    {
+      "id": "TC-05",
+      "name": "Firm A: partial bank data flagged; three unpaid invoices, one overdue",
+      "ok": true
+    },
+    {
+      "id": "TC-06",
+      "name": "Firm A: hard filters give the expected matched / not-matched sets",
+      "ok": true
+    },
+    {
+      "id": "TC-07",
+      "name": "Firm A: invoice discounting capacity = 80% of eligible accepted corporate invoices",
+      "ok": true
+    },
+    {
+      "id": "TC-08",
+      "name": "Firm A: overdue MSME invoice is never offered for discounting",
+      "ok": true
+    },
+    {
+      "id": "TC-09",
+      "name": "Firm A: GST off-slab invoice raises a data-quality warning",
+      "ok": true
+    },
+    {
+      "id": "TC-10",
+      "name": "No output ever uses approval or creditworthiness language",
+      "ok": true
+    },
+    {
+      "id": "TC-11",
+      "name": "Firm B: no indicators are invented — all show insufficient data",
+      "ok": true
+    },
+    {
+      "id": "TC-12",
+      "name": "Firm B: \"needs information\" state is distinct from \"not matched\"",
+      "ok": true
+    },
+    {
+      "id": "TC-13",
+      "name": "Sponsorship never changes fit score or order",
+      "ok": true
+    },
+    {
+      "id": "TC-14",
+      "name": "Deterministic: identical inputs give identical outputs and rule version",
+      "ok": true
+    },
+    {
+      "id": "TC-15",
+      "name": "Ranking does not reward borrowing more",
+      "ok": true
+    },
+    {
+      "id": "TC-16",
+      "name": "Stale catalogue entries are excluded, with the reason shown",
+      "ok": true
+    },
+    {
+      "id": "TC-17",
+      "name": "Duplicate number, missing due date and due-before-invoice are flagged",
+      "ok": true
+    },
+    {
+      "id": "TC-18",
+      "name": "Disputed invoices are excluded from forecast and financing",
+      "ok": true
+    },
+    {
+      "id": "TC-19",
+      "name": "Firm A: shortfall alert in the week of the steel purchase, recovering later",
+      "ok": true
+    },
+    {
+      "id": "TC-20",
+      "name": "Forecast uses buyer history for expected receipt dates",
+      "ok": true
+    },
+    {
+      "id": "TC-21",
+      "name": "Buyer behaviour bands are descriptive and need ≥2 paid invoices",
+      "ok": true
+    },
+    {
+      "id": "TC-22",
+      "name": "Referral shares only consented fields and records consent",
+      "ok": true
+    },
+    {
+      "id": "TC-23",
+      "name": "Referral is blocked if a required field is unticked",
+      "ok": true
+    },
+    {
+      "id": "TC-24",
+      "name": "Only matched options can be referred",
+      "ok": true
+    },
+    {
+      "id": "TC-25",
+      "name": "Consent withdrawal is recorded in the status history",
+      "ok": true
+    },
+    {
+      "id": "TC-26",
+      "name": "CSV round-trip preserves invoices and rejects missing columns",
+      "ok": true
+    }
+  ]
+}
